@@ -94,3 +94,36 @@ export async function loadMediaHero(): Promise<string | null> {
   const url = (row?.value as { url?: unknown } | null)?.url;
   return typeof url === 'string' && url ? url : null;
 }
+
+/** The Setting row naming /media's promo videos (ids of FreeMedia video items). */
+export const MEDIA_PROMOS_KEY = 'media-promos';
+export type MediaPromos = { page: number | null; categories: Record<string, number> };
+export type PublicPromo = { id: number; title: string; titleEn: string | null; url: string; coverUrl: string | null; durationSec: number | null; portrait: boolean };
+
+export async function readMediaPromos(): Promise<MediaPromos> {
+  const row = await prisma.setting.findUnique({ where: { key: MEDIA_PROMOS_KEY } });
+  const v = (row?.value ?? {}) as { page?: unknown; categories?: unknown };
+  const categories: Record<string, number> = {};
+  if (v.categories && typeof v.categories === 'object') {
+    for (const [k, id] of Object.entries(v.categories as Record<string, unknown>)) if (Number.isInteger(id)) categories[k] = id as number;
+  }
+  return { page: Number.isInteger(v.page) ? (v.page as number) : null, categories };
+}
+
+/**
+ * The promos resolved to playable items. Hidden items are allowed on purpose: a promo is
+ * often kept out of the video list and shown only as the promo.
+ */
+export async function loadMediaPromos(): Promise<{ page: PublicPromo | null; categories: Record<string, PublicPromo> }> {
+  const p = await readMediaPromos();
+  const ids = [p.page, ...Object.values(p.categories)].filter((x): x is number => !!x);
+  if (!ids.length) return { page: null, categories: {} };
+  const rows = await prisma.freeMedia.findMany({
+    where: { id: { in: ids }, type: { in: ['video', 'reel'] } },
+    select: { id: true, title: true, titleEn: true, url: true, coverUrl: true, durationSec: true, type: true },
+  });
+  const byId = new Map(rows.map(r => [r.id, { id: r.id, title: r.title, titleEn: r.titleEn, url: r.url, coverUrl: r.coverUrl, durationSec: r.durationSec, portrait: r.type === 'reel' }]));
+  const categories: Record<string, PublicPromo> = {};
+  for (const [cid, mid] of Object.entries(p.categories)) { const it = byId.get(mid); if (it) categories[cid] = it; }
+  return { page: (p.page && byId.get(p.page)) || null, categories };
+}

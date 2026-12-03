@@ -82,6 +82,10 @@ export default function FreeMediaAdminPage() {
   // A published upload also gets its طريق post, unless the admin unticks it.
   const [bulkTareeq, setBulkTareeq] = useState(true);
   const [dragOver, setDragOver] = useState(false);
+  // Shelf ordering: the row being dragged and the row it hovers.
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [dropId, setDropId] = useState<number | null>(null);
+  const [promos, setPromos] = useState<{ page: number | null; categories: Record<string, number> }>({ page: null, categories: {} });
   const fileRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
   const bulkRef = useRef<HTMLInputElement>(null);
@@ -93,6 +97,27 @@ export default function FreeMediaAdminPage() {
   const commitQueue = (fn: (q: QueueRow[]) => QueueRow[]) => { queueRef.current = fn(queueRef.current); setQueue(queueRef.current); };
 
   useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    fetch('/api/admin/free-media/promos', { signal: AbortSignal.timeout(15_000) })
+      .then(r => (r.ok ? r.json() : null)).then(d => { if (d) setPromos({ page: d.page ?? null, categories: d.categories ?? {} }); }).catch(() => {});
+  }, []);
+
+  async function savePromos(next: typeof promos) {
+    const prev = promos;
+    setPromos(next);
+    const res = await fetch('/api/admin/free-media/promos', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
+    }).catch(() => null);
+    const d = res ? await json<typeof promos>(res) : { error: 'لا يوجد اتصال' };
+    if (!res?.ok) { setPromos(prev); setError(d.error || 'تعذّر حفظ البرومو'); return; }
+    setSuccess('تم حفظ البرومو');
+  }
+  const setCategoryPromo = (catId: number, mediaId: number | null) => {
+    const categories = { ...promos.categories };
+    if (mediaId) categories[String(catId)] = mediaId; else delete categories[String(catId)];
+    void savePromos({ ...promos, categories });
+  };
+  const promoVideos = useMemo(() => items.filter(i => i.type === 'video' || i.type === 'reel'), [items]);
 
   async function load() {
     const res = await fetch('/api/admin/free-media');
@@ -107,7 +132,37 @@ export default function FreeMediaAdminPage() {
   const kindCats = useMemo(() => categories.filter(c => c.kind === kind).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id), [categories, kind]);
   const kindItems = useMemo(() => items.filter(i => TYPE_TO_KIND[i.type] === kind), [items, kind]);
   const countIn = (catId: number) => items.filter(i => i.categoryId === catId).length;
-  const shown = kindItems.filter(i => filterCat === 'all' ? true : filterCat === 'none' ? !i.categoryId : i.categoryId === filterCat);
+  // Stable sort by sortOrder: the API's order, kept in step after a local rearrangement.
+  const shown = kindItems
+    .filter(i => filterCat === 'all' ? true : filterCat === 'none' ? !i.categoryId : i.categoryId === filterCat)
+    .map((it, n) => ({ it, n })).sort((a, b) => a.it.sortOrder - b.it.sortOrder || a.n - b.n).map(x => x.it);
+  /** Rearranging is per shelf: «الكل» mixes shelves, and an order across them means nothing. */
+  const arranging = typeof filterCat === 'number';
+
+  /** Saves the shelf's new order; the first item is what /media plays by default. */
+  async function saveShelfOrder(ids: number[]) {
+    const pos = new Map(ids.map((id, i) => [id, i + 1]));
+    const prev = items;
+    setItems(list => list.map(i => (pos.has(i.id) ? { ...i, sortOrder: pos.get(i.id)! } : i)));
+    const res = await fetch('/api/admin/free-media/order', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }),
+    }).catch(() => null);
+    if (!res?.ok) { setItems(prev); setError('تعذّر حفظ الترتيب'); return; }
+    setSuccess('تم حفظ الترتيب');
+  }
+  function moveInShelf(id: number, to: number) {
+    const ids = shown.map(i => i.id).filter(x => x !== id);
+    ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
+    void saveShelfOrder(ids);
+  }
+  function dropOn(targetId: number) {
+    if (dragId === null || dragId === targetId) return;
+    const ids = shown.map(i => i.id);
+    const from = ids.indexOf(dragId), to = ids.indexOf(targetId);
+    ids.splice(from, 1);
+    ids.splice(to, 0, dragId);
+    void saveShelfOrder(ids);
+  }
   const catName = (id: number | null) => categories.find(c => c.id === id)?.name ?? null;
 
   function switchKind(k: MediaKind) {
@@ -448,7 +503,11 @@ export default function FreeMediaAdminPage() {
       {error && <p className="mb-4 flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2"><Icon name="alert" size={16} className="mt-0.5" /> {error}</p>}
       {success && <p className="mb-4 flex items-center gap-2 text-sm text-green-700 bg-green-50 border border-green-100 rounded-lg px-3 py-2"><Icon name="check" size={16} /> {success}</p>}
 
-      <MediaHeroAdmin />
+      <MediaHeroAdmin
+        videos={promoVideos}
+        promoId={promos.page}
+        onPromo={id => void savePromos({ ...promos, page: id })}
+      />
 
       {/* Kind tabs */}
       <div className="flex gap-2 mb-5 overflow-x-auto">
@@ -683,16 +742,56 @@ export default function FreeMediaAdminPage() {
         ))}
       </div>
 
+      {arranging && (
+        <div className="mb-3 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm space-y-2">
+          <p className="flex items-start gap-2 text-amber-900">
+            <Icon name="grip" size={16} className="mt-0.5 shrink-0" />
+            <span>رتّب «{catName(filterCat as number)}» بسحب أي عنصر لمكانه، أو اضغط «اجعلها الأولى». <b>الأولى</b> هي اللي بتشتغل تلقائياً لما حد يفتح التصنيف — والمستخدم يقدر يرتّب لنفسه بعد كده.</span>
+          </p>
+          {(kind === 'audio' || kind === 'video') && (
+            <label className="flex flex-wrap items-center gap-2 text-amber-900">
+              <Icon name="play" size={16} />
+              فيديو البرومو لهذا التصنيف:
+              <select
+                value={promos.categories[String(filterCat)] ?? ''}
+                onChange={e => setCategoryPromo(filterCat as number, e.target.value ? Number(e.target.value) : null)}
+                className="border rounded-lg px-2 py-1.5 text-sm bg-white max-w-full"
+              >
+                <option value="">— بدون —</option>
+                {promoVideos.map(v => <option key={v.id} value={v.id}>{v.title}{v.isPublished ? '' : ' (مخفي)'}</option>)}
+              </select>
+              <span className="text-xs text-amber-700">ارفع البرومو في تبويب «فيديوهات» (ممكن تخليه مخفي) ثم اختاره هنا — يظهر كارت «شاهد البرومو» فوق القائمة.</span>
+            </label>
+          )}
+        </div>
+      )}
+
       {/* List */}
       <div className="space-y-3">
-        {shown.map(item => (
-          <div key={item.id} className="bg-white border rounded-xl p-3 flex items-center gap-4 shadow-sm">
+        {shown.map((item, idx) => (
+          <div
+            key={item.id}
+            draggable={arranging}
+            onDragStart={e => { if (!arranging) return; setDragId(item.id); e.dataTransfer.effectAllowed = 'move'; }}
+            onDragOver={e => { if (dragId === null) return; e.preventDefault(); if (dropId !== item.id) setDropId(item.id); }}
+            onDrop={e => { e.preventDefault(); dropOn(item.id); setDragId(null); setDropId(null); }}
+            onDragEnd={() => { setDragId(null); setDropId(null); }}
+            className={`bg-white border rounded-xl p-3 flex items-center gap-4 shadow-sm transition ${arranging ? 'cursor-grab active:cursor-grabbing' : ''} ${dragId === item.id ? 'opacity-40' : ''} ${dropId === item.id && dragId !== item.id ? 'ring-2 ring-amber-400' : ''}`}
+          >
+            {arranging && (
+              <div className="flex flex-col items-center gap-0.5 shrink-0 text-gray-400">
+                <button onClick={() => moveInShelf(item.id, idx - 1)} disabled={idx === 0} className="p-0.5 hover:text-gray-700 disabled:opacity-30" aria-label="لأعلى" title="لأعلى"><Icon name="up" size={15} /></button>
+                <span className="text-xs font-bold tabular-nums">{idx + 1}</span>
+                <button onClick={() => moveInShelf(item.id, idx + 1)} disabled={idx === shown.length - 1} className="p-0.5 hover:text-gray-700 disabled:opacity-30" aria-label="لأسفل" title="لأسفل"><Icon name="down" size={15} /></button>
+              </div>
+            )}
             <div className="w-28 aspect-video rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {item.coverUrl ? <img src={item.coverUrl} alt="" loading="lazy" className="w-full h-full object-cover" /> : <Icon name={kind} size={28} strokeWidth={1.5} />}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                {arranging && idx === 0 && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#1a1a2e] text-[#F5C518]">الأولى — تشتغل تلقائياً</span>}
                 <span className={`text-xs px-2 py-0.5 rounded-full ${item.isPublished ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{item.isPublished ? 'منشور' : 'مخفي'}</span>
                 {catName(item.categoryId) && <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">{catName(item.categoryId)}</span>}
                 <span className="text-xs bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full" title="اللغة">{contentLang(item.language).flag} {contentLang(item.language).ar}</span>
@@ -705,6 +804,9 @@ export default function FreeMediaAdminPage() {
               </p>
             </div>
             <div className="flex gap-1.5 shrink-0 flex-wrap justify-end">
+              {arranging && idx > 0 && (
+                <button onClick={() => moveInShelf(item.id, 0)} className={`${btn} hover:bg-amber-50 text-amber-700`}><Icon name="up" size={14} /> اجعلها الأولى</button>
+              )}
               <a href={`/media/${item.id}`} target="_blank" rel="noopener" className={`${btn} hover:bg-gray-50`} title="عرض"><Icon name="external" size={14} /></a>
               <button onClick={() => togglePublished(item)} className={`${btn} ${item.isPublished ? 'text-gray-600 hover:bg-gray-50' : 'text-green-600 hover:bg-green-50'}`}>
                 <Icon name={item.isPublished ? 'close' : 'check'} size={14} /> {item.isPublished ? 'إخفاء' : 'نشر'}

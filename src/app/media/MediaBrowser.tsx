@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLang } from '@/context/LanguageContext';
 import { MEDIA_KINDS, KIND_LABEL, isMediaKind, type MediaKind } from '@/lib/free-media-shared';
 import { CONTENT_LANGUAGES } from '@/lib/content-languages.mjs';
-import type { PublicMediaCategory, PublicMediaItem } from '@/lib/free-media-query';
+import type { PublicMediaCategory, PublicMediaItem, PublicPromo } from '@/lib/free-media-query';
+import { PromoButton, PromoCard, PromoPlayer } from './MediaPromo';
 import MediaThumb from '@/components/media/MediaThumb';
 import MediaPlaylist from './MediaPlaylist';
 import Icon from '@/components/media/Icon';
@@ -17,7 +18,12 @@ import FollowCategoryButton from '@/components/media/FollowCategoryButton';
  * row of chips under them (the YouTube pattern), and a grid of thumbnails. The chosen tab
  * and chip live in the URL, so «قصص قبل النوم» is a link that can be shared as it is.
  */
-export default function MediaBrowser({ items, categories, heroUrl }: { items: PublicMediaItem[]; categories: PublicMediaCategory[]; heroUrl: string | null }) {
+type Promos = { page: PublicPromo | null; categories: Record<string, PublicPromo> };
+
+export default function MediaBrowser({ items, categories, heroUrl: heroImage, promos = { page: null, categories: {} } }: { items: PublicMediaItem[]; categories: PublicMediaCategory[]; heroUrl: string | null; promos?: Promos }) {
+  // With no hero picture, the page promo's cover fills the band instead.
+  const heroUrl = heroImage ?? promos.page?.coverUrl ?? null;
+  const [promoOpen, setPromoOpen] = useState<PublicPromo | null>(null);
   const { lang } = useLang();
   const isEn = lang === 'en';
   const params = useSearchParams();
@@ -105,6 +111,8 @@ export default function MediaBrowser({ items, categories, heroUrl }: { items: Pu
     const el = document.getElementById('media-player');
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
   }, []);
+  const shelfPromo = cat !== null ? promos.categories[String(cat)] ?? null : null;
+  const closePromo = useCallback(() => setPromoOpen(null), []);
   const portrait = kind === 'image' || kind === 'pdf' || kind === 'reel';
   const t = (ar: string, en: string) => (isEn ? en : ar);
 
@@ -143,7 +151,13 @@ export default function MediaBrowser({ items, categories, heroUrl }: { items: Pu
             />
           </label>
         </div>
+        {promos.page && (
+          <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 mt-4">
+            <PromoButton promo={promos.page} isEn={isEn} onOpen={() => setPromoOpen(promos.page)} />
+          </div>
+        )}
       </div>
+      {promoOpen && <PromoPlayer promo={promoOpen} isEn={isEn} onClose={closePromo} />}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-16">
         {kinds.length === 0 ? (
@@ -247,6 +261,15 @@ export default function MediaBrowser({ items, categories, heroUrl }: { items: Pu
                 )}
               </div>
             </div>
+
+            {shelfPromo && !q && (
+              <PromoCard
+                promo={shelfPromo}
+                isEn={isEn}
+                label={(() => { const c = kindCats.find(x => x.id === cat); return c ? (isEn && c.nameEn ? c.nameEn : c.name) : (isEn && shelfPromo.titleEn ? shelfPromo.titleEn : shelfPromo.title); })()}
+                onOpen={() => setPromoOpen(shelfPromo)}
+              />
+            )}
 
             {shown.length === 0 ? (
               <p className="text-center text-gray-400 py-16">{t('لا نتائج هنا.', 'Nothing here.')}</p>

@@ -33,6 +33,13 @@ export async function POST(req: NextRequest) {
     const parsed = await parseMediaItem(await req.json().catch(() => ({})));
     if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
     const body = parsed.raw;
+    // A shelf the admin has ARRANGED (any sortOrder > 0) keeps its first item first: a new
+    // item joins at the END. On an unarranged shelf (all 0) it stays newest-first as before.
+    if (parsed.data.categoryId && parsed.data.sortOrder === 0) {
+      const top = await prisma.freeMedia.aggregate({ where: { categoryId: parsed.data.categoryId }, _max: { sortOrder: true } });
+      const max = top._max.sortOrder ?? 0;
+      if (max > 0) parsed.data.sortOrder = max + 1;
+    }
     const created = await prisma.freeMedia.create({ data: parsed.data });
     const item = await publishSideEffects(created, { postToTareeq: body.postToTareeq === true });
     return NextResponse.json({ item });

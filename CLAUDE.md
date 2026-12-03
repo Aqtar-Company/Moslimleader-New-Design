@@ -1244,6 +1244,18 @@ Books are protected from download at two levels:
   Alt+↑/↓ on a focused row is the keyboard path. Header: «عشوائي» and «الترتيب الأصلي». The order is kept by `MediaBrowser` in localStorage `ml-media-order`, one per
   kind + category + language; items added later come FIRST. A search shows the library's
   order and cannot be rearranged. Rearranging pins `?play=` so the item playing never changes.
+- **The admin's order of a shelf and its DEFAULT item.** In `/admin/free-media`, choosing a
+  category chip turns its list into an arranger: drag rows (HTML5 drag), ↑/↓, or «اجعلها
+  الأولى». `PUT /api/admin/free-media/order {ids}` writes sortOrder 1..n; the FIRST is what
+  /media plays when the shelf opens with no `?play=`. A listener's own order
+  (`ml-media-order`) still wins in their browser. A new upload to an ARRANGED shelf (any
+  sortOrder > 0) gets max+1 — it joins the end instead of displacing the chosen first item.
+- **Promo videos («شاهد البرومو»)** — Setting `media-promos` = `{ page, categories: {catId:
+  mediaId} }`, ids of VIDEO/REEL items (may be hidden — then they play only as the promo).
+  Set in the hero section (page) and in the arranger bar (per category). `/media` shows a
+  gold button in the top band (the promo's cover becomes the band's background when no hero
+  picture is set) and a card above the shelf; both open `PromoPlayer` (`MediaPromo.tsx`),
+  full screen with sound. Nothing of the video downloads until pressed.
 - **`/media/<id>` of a song or video REDIRECTS into the playlist** (`/media?kind=…&cat=<its
   category or all>&play=<id>`, `/en` kept) — the owner's rule: a shared link opens with the
   rest of the list visible, and lands scrolled to the player (`#media-player`). Crawlers are

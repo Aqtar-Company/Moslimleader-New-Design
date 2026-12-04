@@ -1,0 +1,26 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'زئير — صوتيات مسلم ليدر',
+  description: 'قصص وأناشيد وصوتيات مسلم ليدر للأطفال والأسرة — استمع مجاناً، وثبّته تطبيقاً على موبايلك.',
+  manifest: '/zaeer.webmanifest',
+  icons: {
+    icon: [
+      { url: '/zaeer/icon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/zaeer/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/zaeer/apple-touch-icon.png',
+  },
+  appleWebApp: { capable: true, title: 'زئير', statusBarStyle: 'black-translucent' },
+  openGraph: {
+    title: 'زئير — صوتيات مسلم ليدر',
+    description: 'قصص وأناشيد وصوتيات للأطفال والأسرة — مجاناً.',
+    url: '/zaeer',
+    type: 'website',
+    images: [{ url: '/zaeer/icon-512.png', width: 512, height: 512 }],
+  },
+};
+
+export default function ZaeerLayout({ children }: { children: React.ReactNode }) {
+  return children;
+}

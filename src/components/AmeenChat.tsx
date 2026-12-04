@@ -458,7 +458,7 @@ export default function AmeenChat() {
   };
 
   // ── Rendering ──
-  if (pathname?.startsWith('/tareeq')) return null;
+  if (pathname?.startsWith('/tareeq') || /^(\/en)?\/zaeer(\/|$)/.test(pathname ?? '')) return null;
   return (
     <>
       {/* Floating launcher — pinned to the right (mirror of the

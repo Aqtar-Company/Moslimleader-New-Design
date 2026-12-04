@@ -1264,6 +1264,20 @@ Books are protected from download at two levels:
   rewritten for crawlers too (`mediaPreviewId()` in middleware, `/en` included) — it used
   to unfurl as the library's generic card with no song picture.
   `MediaWatch` (single-item page, sleep timer) now serves only drawings and PDFs.
+- **زئير (ZAEER) — `/zaeer`, the library's AUDIO as an installable app (PWA).** Same data as
+  /media's «صوتيات» (published audio items + their categories, admin order). ONE client page
+  (`src/app/zaeer/ZaeerApp.tsx`) with ONE `<audio>`: Home / Search / «مكتبتي» are state, not
+  routes, so playback never stops while browsing. Mini player + full player (waveform seek
+  bar left→right, shuffle, repeat off/all/one, sleep timer with a 10s fade), lock-screen
+  controls (Media Session). localStorage: `zaeer-state` (track + second + queue — reopened
+  paused where it stopped), `zaeer-likes`, `zaeer-recent`. Share link `/zaeer?play=<id>`
+  (opens the full player; crawlers get the media preview card via `mediaPreviewId`).
+  Manifest `public/zaeer.webmanifest` (scope `/zaeer`), icons in `public/zaeer/` (made from
+  the owner's icon: black corners flood-filled; maskable has 10% padding), service worker
+  `public/zaeer-sw.js` — answers ONLY a failed navigation to /zaeer with the cached shell,
+  never RSC/audio/API. Header, Footer, Ameen and WhatsApp hide on /zaeer; the page sets
+  `theme-color` to #0b0b0f while open. Install button: `beforeinstallprompt` on Android,
+  Safari instructions on iPhone. Plays count through the same `/api/media/[id]/view`.
 - **`wkhtmltopdf` blocks external HTTP** — never use `<img src="https://...">` in invoice HTML. Always embed images as `data:image/png;base64,...` read from `public/` at generation time.
 
 ## Bugs Fixed (Reference)

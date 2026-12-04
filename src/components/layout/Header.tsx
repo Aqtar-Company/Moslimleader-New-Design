@@ -48,7 +48,7 @@ export default function Header() {
   }, []);
 
   // Tareeq has its own header
-  if (pathname?.startsWith('/tareeq')) return null;
+  if (pathname?.startsWith('/tareeq') || /^(\/en)?\/zaeer(\/|$)/.test(pathname ?? '')) return null;
 
   return (
     <>

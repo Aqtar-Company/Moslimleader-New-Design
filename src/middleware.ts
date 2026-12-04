@@ -35,11 +35,12 @@ const MEDIA_PATH = /^\/media\/(?:reels\/)?(\d{1,9})$/;
  * The link-card document for a crawler, or null. Two addresses name one media item: its own
  * page (/media/<id>) and the playlist playing it (/media?play=<id>) — the second is what a
  * visitor copies from the address bar, and it used to unfurl as the library's generic card.
+ * زئير's share links (/zaeer?play=<id>) name the same items.
  */
 function mediaPreviewId(path: string, sp: URLSearchParams): string | null {
   const m = MEDIA_PATH.exec(path);
   if (m) return m[1];
-  if (path === '/media') { const p = sp.get('play'); if (p && /^\d{1,9}$/.test(p)) return p; }
+  if (path === '/media' || path === '/zaeer') { const p = sp.get('play'); if (p && /^\d{1,9}$/.test(p)) return p; }
   return null;
 }
 

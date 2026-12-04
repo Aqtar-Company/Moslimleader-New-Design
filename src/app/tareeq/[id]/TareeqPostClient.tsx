@@ -562,7 +562,7 @@ export default function TareeqPostClient({ post, userLiked = false, userBookmark
 
             {/* YouTube embed — auto-detected from content */}
             {!editing && (() => {
-              const m = post.content.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+              const m = post.content.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
               const ytId = m ? m[1] : null;
               if (!ytId) return null;
               return (

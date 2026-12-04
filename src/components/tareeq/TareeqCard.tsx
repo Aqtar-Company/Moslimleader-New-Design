@@ -22,7 +22,7 @@ import TareeqLoginGate from './TareeqLoginGate';
 import TareeqMentionInput from './TareeqMentionInput';
 
 function extractYouTubeId(text: string): string | null {
-  const m = text.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  const m = text.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return m ? m[1] : null;
 }
 

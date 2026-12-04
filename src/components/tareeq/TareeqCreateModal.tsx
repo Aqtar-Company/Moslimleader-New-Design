@@ -1308,7 +1308,7 @@ export default function TareeqCreateModal({ onClose, onCreated, initialContent, 
           {/* ── YouTube preview — auto-detected while typing ── */}
           {(() => {
             if (localPreview || mediaUrl || uploading || videoThumb || mainUploadFailed) return null;
-            const m = content.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            const m = content.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
             const ytId = m ? m[1] : null;
             if (!ytId) return null;
             return (

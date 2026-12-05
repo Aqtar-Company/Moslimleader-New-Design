@@ -33,7 +33,7 @@ function parseRange(h: string | null, size: number): [number, number] | null {
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'غير موجود' }, { status: 404 });
-  const item = await prisma.freeMedia.findFirst({ where: { id, isPublished: true, type: 'audio' }, select: { url: true } }).catch(() => null);
+  const item = await prisma.freeMedia.findFirst({ where: { id, isPublished: true, type: { in: ['mp3', 'audio'] } }, select: { url: true } }).catch(() => null);
   if (!item || !isAllowedMediaRef(item.url)) return NextResponse.json({ error: 'غير موجود' }, { status: 404 });
 
   const ext = (item.url.split('?')[0].split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');

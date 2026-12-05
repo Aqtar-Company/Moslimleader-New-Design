@@ -5,6 +5,7 @@
   "description": "قصص وأناشيد وصوتيات مسلم ليدر — استمع في أي وقت.",
   "start_url": "/zaeer?source=app",
   "scope": "/zaeer",
+  "related_applications": [{ "platform": "webapp", "url": "https://moslimleader.com/zaeer.webmanifest" }],
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#0b0b0f",

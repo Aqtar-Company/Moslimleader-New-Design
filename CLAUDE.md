@@ -1311,6 +1311,30 @@ Books are protected from download at two levels:
     sizes/last-played; `zaeer-wifi-only` skips saving on cellular. Offline, unsaved rows are
     dimmed and «التالي» skips them. The worker also caches `/_next/static` (cache-first) and
     covers, so the installed app opens with no signal.
+  - **«الرئيسية» is the first tab** (2026-12-05): newest audio (badge «جديد» ≤ 30 days),
+    newest videos, «أكثر ما تسمعه» (local `zaeer-plays`, ≥ 2 plays), «الأكثر استماعاً»
+    (server `viewCount`), recently played, and a grid of categories. **No «أكمل الاستماع»
+    card anywhere** — the owner's rule: it kept an old track on screen after another was
+    chosen. Only items ≥ 6 min (`RESUME_MIN`) keep a position, and they resume silently.
+  - **The listener arranges each list by hand** — grip (drags at once), press-and-hold 400ms
+    on a row, mouse after 6px, Alt+↑/↓. Stored in `zaeer-order` per tab; items added later
+    come first; the playing queue follows the new order; «الترتيب الأصلي» per tab and in
+    settings. Favourites are reordered in `zaeer-likes` itself.
+  - **Settings is a full-screen layer** (gear icon): install/update, language, auto-save,
+    Wi-Fi only, storage, resume, repeat, speed, reset orders, clear history.
+  - **Installed → update, never install steps.** The page gets `version` = `.next/BUILD_ID`
+    (`src/lib/build-id.ts`) and compares it with `GET /api/zaeer/version` on open and on
+    return to the front (≤ once a minute); a difference shows «نسخة جديدة — تحديث», which
+    reloads (never automatic: it would cut the audio). Installed is known from standalone
+    mode, `appinstalled`, `getInstalledRelatedApps()` (manifest `related_applications`) and
+    `zaeer-installed`; `beforeinstallprompt` clears that flag (the app was removed). The
+    install banner shows only when not installed; `/zaeer/install` in the installed app checks
+    for an update instead.
+  - **Videos («فيديوهات» tab)**: published `video` items, one chip per video category, played
+    in a full-screen layer (`VideoLayer`) that pauses the audio and auto-plays the next video
+    of the category. Online only — videos are not saved for offline.
+  - Audio rows are `type = 'mp3'` in the DB (`KIND_TO_TYPE`), NOT `'audio'` — the stream
+    route filtered on `'audio'` at first and would have saved nothing offline.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
     either spelling. `/zaeer?install=1` opens the install sheet; the clean download link for posters is
     `/zaeer/install` (a redirect in next.config.mjs).

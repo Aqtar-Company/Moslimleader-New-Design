@@ -22,14 +22,21 @@ import Icon from '@/components/media/Icon';
  * `public/zaeer-sw.js` plays it from there — Range included — with no signal. Saved
  * tracks are capped by size and the least recently played go first; favourites are kept.
  *
- * Android's back button closes the top layer (full player, search, a sheet): each layer
- * pushes a history entry and `popstate` closes it.
+ * Android's back button closes the top layer (full player, search, settings, a sheet): each
+ * layer pushes a history entry and `popstate` closes it.
+ *
+ * «الرئيسية» is the first tab: what to continue, what is new, what this listener plays most.
+ * Each list can be rearranged BY HAND (grip, or press-and-hold a row) and the queue follows
+ * the listener's order; it lives in localStorage `zaeer-order`, one per tab.
+ *
+ * Install vs update: an installed app is never shown install steps. It compares the build it
+ * was rendered with (`version`) with `/api/zaeer/version` and offers «تحديث» when they differ.
  */
 
 type Item = PublicMediaItem;
-type Tab = 'fav' | 'misc' | number;
+type Tab = 'home' | 'fav' | 'video' | 'misc' | number;
 type Repeat = 'off' | 'all' | 'one';
-type Sheet = 'sleep' | 'queue' | 'install' | 'more' | null;
+type Sheet = 'sleep' | 'queue' | 'install' | null;
 type DlMeta = Record<number, { at: number; size: number }>;
 
 const STORE = 'zaeer-state';
@@ -37,14 +44,21 @@ const LIKES = 'zaeer-likes';
 const RECENT = 'zaeer-recent';
 const POS = 'zaeer-pos';
 const SLEEP_LAST = 'zaeer-sleep';
-const TAB = 'zaeer-tab';
 const DL = 'zaeer-dl';
 const WIFI = 'zaeer-wifi-only';
 const INSTALL_X = 'zaeer-install-x';
+const INSTALLED = 'zaeer-installed'; // set once the app ran standalone or `appinstalled` fired
+const ORDER = 'zaeer-order';         // { tabKey: ids[] } — the listener's own arrangement
+const PLAYS = 'zaeer-plays';         // { id: times played } — «أكثر ما تسمعه»
+const AUTOSAVE = 'zaeer-autosave';
+const RESUME = 'zaeer-resume';
 const AUDIO_CACHE = 'zaeer-audio-v1';
 const DL_CAP = 500 * 1024 * 1024; // saved audio beyond this evicts the least recently played
 const SAVE_AFTER_MS = 8000;       // a tap that is changed at once is not worth a download
-const LONG = 120;
+const LONG = 120;          // ±15s buttons from here
+// Only a long item (a story) keeps its place. A song does not: a song left half-way is not
+// "unfinished" — and a kept place on songs filled the list with «أكمل الاستماع» cards.
+const RESUME_MIN = 360;
 const RATES = [0.75, 1, 1.25, 1.5] as const;
 
 const read = <T,>(k: string, fallback: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; } };
@@ -73,24 +87,41 @@ async function copyText(text: string): Promise<boolean> {
 const newSeed = () => Math.floor(Math.random() * 233280) + 1;
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(bytes > 100 * 1048576 ? 0 : 1)} MB`;
 
-export default function ZaeerApp({ items, categories }: { items: Item[]; categories: PublicMediaCategory[] }) {
-  const { lang } = useLang();
+export default function ZaeerApp({ items, categories, videos = [], videoCategories = [], version }: { items: Item[]; categories: PublicMediaCategory[]; videos?: Item[]; videoCategories?: PublicMediaCategory[]; version: string }) {
+  const { lang, toggleLang } = useLang();
   const isEn = lang === 'en';
   const t = (ar: string, en: string) => (isEn ? en : ar);
   const name = (i: Item) => (isEn && i.titleEn ? i.titleEn : i.title);
   const catName = (c: { name: string; nameEn: string | null }) => (isEn && c.nameEn ? c.nameEn : c.name);
 
   const byId = useMemo(() => new Map(items.map(i => [i.id, i])), [items]);
-  const shelves = useMemo(() => categories
+  const baseShelves = useMemo(() => categories
     .map(c => ({ cat: c, items: items.filter(i => i.categoryId === c.id) }))
     .filter(s => s.items.length), [categories, items]);
-  const loose = useMemo(() => items.filter(i => !i.categoryId || !shelves.some(s => s.cat.id === i.categoryId)), [items, shelves]);
+  const baseLoose = useMemo(() => items.filter(i => !i.categoryId || !baseShelves.some(s => s.cat.id === i.categoryId)), [items, baseShelves]);
+
+  // The listener's own order of each list. Items added after it was arranged come FIRST
+  // (something new is what one looks for), the rest keep the listener's order.
+  const [orders, setOrders] = useState<Record<string, number[]>>({});
+  const arrange = useCallback((key: string, list: Item[]): Item[] => {
+    const o = orders[key];
+    if (!o?.length) return list;
+    const m = new Map(list.map(i => [i.id, i]));
+    const known = new Set(o);
+    return [...list.filter(i => !known.has(i.id)), ...o.map(id => m.get(id)).filter((x): x is Item => !!x)];
+  }, [orders]);
+  const shelves = useMemo(() => baseShelves.map(s => ({ cat: s.cat, items: arrange(String(s.cat.id), s.items) })), [baseShelves, arrange]);
+  const loose = useMemo(() => arrange('misc', baseLoose), [baseLoose, arrange]);
   const searchIndex = useMemo(() => items.map(i => ({
     id: i.id,
     key: norm([i.title, i.titleEn, i.description, i.category?.name, i.category?.nameEn].filter(Boolean).join(' ')),
   })), [items]);
 
-  const [tab, setTab] = useState<Tab>(() => shelves[0]?.cat.id ?? (loose.length ? 'misc' : 'fav'));
+  const [tab, setTab] = useState<Tab>('home');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [plays, setPlays] = useState<Record<number, number>>({});
+  const [autoSave, setAutoSave] = useState(true);
+  const [resumeOn, setResumeOn] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [queue, setQueue] = useState<number[]>([]);
@@ -128,6 +159,7 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
   const savingRef = useRef(new Set<number>());
   const likesRef = useRef(likes); likesRef.current = likes;
   const wifiRef = useRef(wifiOnly); wifiRef.current = wifiOnly;
+  const resumeRef = useRef(resumeOn); resumeRef.current = resumeOn;
 
   const current = currentId ? byId.get(currentId) ?? null : null;
   const available = useCallback((id: number) => online || saved.has(id), [online, saved]);
@@ -149,7 +181,8 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
   const openFull = () => { setFull(true); pushLayer(() => setFull(false)); };
   const openSheet = (s: Exclude<Sheet, null>) => { setSheet(s); pushLayer(() => setSheet(null)); };
   const openSearch = () => { setSearchOpen(true); pushLayer(() => setSearchOpen(false)); };
-  const chooseTab = (next: Tab) => { setTab(next); write(TAB, next); document.getElementById('zaeer-scroll')?.scrollTo({ top: 0 }); };
+  const openSettings = () => { setSettingsOpen(true); pushLayer(() => setSettingsOpen(false)); };
+  const chooseTab = (next: Tab) => { setTab(next); document.getElementById('zaeer-scroll')?.scrollTo({ top: 0 }); };
 
   /** The list a track plays through: its own category (the owner's rule), never a mix. */
   const queueFor = useCallback((it: Item): number[] => {
@@ -166,6 +199,10 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
     setLastSleep(read<number | null>(SLEEP_LAST, null));
     setWifiOnly(read<boolean>(WIFI, false));
     setInstallHidden(read<boolean>(INSTALL_X, false));
+    setOrders(read<Record<string, number[]>>(ORDER, {}));
+    setPlays(read<Record<number, number>>(PLAYS, {}));
+    setAutoSave(read<boolean>(AUTOSAVE, true));
+    setResumeOn(read<boolean>(RESUME, true));
     setOnline(navigator.onLine);
     const s = read<{ id?: number; t?: number; queue?: number[]; shuffle?: boolean; seed?: number; repeat?: Repeat; rate?: number }>(STORE, {});
     if (s.shuffle) setShuffle(true);
@@ -180,7 +217,6 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
       ['play', 'source', 'install'].forEach(k => url.searchParams.delete(k));
       history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
-    const validTab = (x: unknown): x is Tab => x === 'fav' || (x === 'misc' && loose.length > 0) || (typeof x === 'number' && shelves.some(sh => sh.cat.id === x));
     let opened: Item | null = null;
     if (shared && byId.has(shared)) {
       opened = byId.get(shared)!;
@@ -192,11 +228,12 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
       setQueue(q.length ? q : queueFor(opened));
       setCurrentId(s.id); resumeAt.current = s.t ?? 0;
     }
-    // Open on the current track's category; else the tab the listener left.
-    const storedTab = read<unknown>(TAB, null);
-    if (opened) setTab(opened.categoryId && shelves.some(sh => sh.cat.id === opened!.categoryId) ? opened.categoryId : 'misc');
-    else if (validTab(storedTab)) setTab(storedTab);
-    if (wantsInstall) { setSheet('install'); pushLayer(() => setSheet(null)); }
+    // A shared track opens on its category; otherwise the app opens on «الرئيسية».
+    if (shared && opened) setTab(opened.categoryId && baseShelves.some(sh => sh.cat.id === opened!.categoryId) ? opened.categoryId : 'misc');
+    // The poster link (/zaeer/install). Installed already: check for an update instead.
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+    if (wantsInstall && !isStandalone) { setSheet('install'); pushLayer(() => setSheet(null)); }
+    if (wantsInstall && isStandalone) wantsUpdateCheck.current = true;
 
     // Saved tracks: what the audio cache holds, measured by the record kept beside it.
     if ('caches' in window) {
@@ -230,7 +267,7 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
     const sec = Math.floor(resumeAt.current || a.currentTime || 0);
     write(STORE, { id, t: sec, ...settings.current });
     const dur = (Number.isFinite(a.duration) && a.duration) || byId.get(id)?.durationSec || 0;
-    if (dur >= LONG) {
+    if (dur >= RESUME_MIN) {
       const pos = read<Record<number, number>>(POS, {});
       if (sec > 15 && sec < dur - 15) pos[id] = sec; else delete pos[id];
       const keys = Object.keys(pos);
@@ -254,7 +291,7 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
     const a = audio.current;
     if (id === currentIdRef.current) { void a?.play().catch(() => {}); return; }
     save();
-    resumeAt.current = read<Record<number, number>>(POS, {})[id] ?? 0;
+    resumeAt.current = resumeRef.current ? read<Record<number, number>>(POS, {})[id] ?? 0 : 0;
     autoStart.current = true;
     setCurrentId(id);
   }, [save]);
@@ -334,6 +371,9 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
     if (!autoNextId) return;
     if (autoNextId === currentId) restart(); else play(autoNextId);
   };
+  // «أكثر ما تسمعه»: one play each time a track is chosen, not per pause/resume. (The
+  // server's view count stays once per visit — `counted`.)
+  const playedThis = useRef<number | null>(null);
   const onPlay = () => {
     setPlaying(true);
     setFailedId(null);
@@ -345,6 +385,10 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
       write(RECENT, next); return next;
     });
     if (savedRef.current.has(current.id)) { const m = read<DlMeta>(DL, {}); if (m[current.id]) { m[current.id].at = Date.now(); write(DL, m); } }
+    if (playedThis.current !== current.id) {
+      playedThis.current = current.id;
+      setPlays(p => { const n = { ...p, [current.id]: (p[current.id] ?? 0) + 1 }; write(PLAYS, n); return n; });
+    }
     if (!counted.current.has(current.id) && navigator.onLine) {
       counted.current.add(current.id);
       void fetch(`/api/media/${current.id}/view`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
@@ -406,11 +450,11 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
   }, [evict]);
 
   useEffect(() => {
-    if (!playing || !current || saved.has(current.id) || !online) return;
+    if (!autoSave || !playing || !current || saved.has(current.id) || !online) return;
     const it = current;
     const tm = setTimeout(() => void saveTrack(it), SAVE_AFTER_MS);
     return () => clearTimeout(tm);
-  }, [playing, current, saved, online, saveTrack]);
+  }, [autoSave, playing, current, saved, online, saveTrack]);
 
   const clearDownloads = async () => {
     if (!confirm(t('حذف كل الصوتيات المحفوظة على هذا الجهاز؟', 'Delete every saved track on this device?'))) return;
@@ -491,26 +535,167 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
 
   const [installEvt, setInstallEvt] = useState<(Event & { prompt: () => Promise<void> }) | null>(null);
   const [standalone, setStandalone] = useState(true);
+  const [installed, setInstalled] = useState(true); // until measured: never flash an install banner
   const [ios, setIos] = useState(false);
   useEffect(() => {
-    setStandalone(window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
+    const sa = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+    setStandalone(sa);
+    if (sa) write(INSTALLED, true);
+    setInstalled(sa || read<boolean>(INSTALLED, false));
     setIos(/iPhone|iPad|iPod/.test(navigator.userAgent));
-    const h = (e: Event) => { e.preventDefault(); setInstallEvt(e as Event & { prompt: () => Promise<void> }); };
+    // Chrome on Android: is the app installed although this page is open in the browser?
+    const nav = navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    nav.getInstalledRelatedApps?.().then(list => { if (list.length) { setInstalled(true); write(INSTALLED, true); } }).catch(() => {});
+    const h = (e: Event) => {
+      // Chrome offers to install only what is NOT installed — so this also clears a stale flag
+      // (the app was removed from the home screen).
+      e.preventDefault(); setInstallEvt(e as Event & { prompt: () => Promise<void> });
+      if (!sa) { setInstalled(false); write(INSTALLED, false); }
+    };
+    const done = () => { setInstalled(true); write(INSTALLED, true); setInstallEvt(null); };
     window.addEventListener('beforeinstallprompt', h);
-    return () => window.removeEventListener('beforeinstallprompt', h);
+    window.addEventListener('appinstalled', done);
+    return () => { window.removeEventListener('beforeinstallprompt', h); window.removeEventListener('appinstalled', done); };
   }, []);
-  const canInstall = !standalone;
+  const canInstall = !installed;
   const install = async () => { if (installEvt) { await installEvt.prompt(); setInstallEvt(null); popLayer(); } };
   const hideInstall = () => { setInstallHidden(true); write(INSTALL_X, true); };
 
+  // ── updates ────────────────────────────────────────────────────────────────────
+  // The page knows the build it was rendered with; the server says which build it runs now.
+  // When they differ a new version is waiting — the app offers it and never reloads by itself
+  // (that would cut off what is playing).
+  const [updateReady, setUpdateReady] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const wantsUpdateCheck = useRef(false);
+  const lastCheck = useRef(0);
+  const checkUpdate = useCallback(async (manual = false): Promise<boolean | null> => {
+    if (!navigator.onLine || version === 'dev') return null;
+    if (!manual && Date.now() - lastCheck.current < 60_000) return null;
+    lastCheck.current = Date.now();
+    try {
+      const r = await fetch('/api/zaeer/version', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const d = await r.json() as { version?: string };
+      const fresh = !!d.version && d.version !== version;
+      if (fresh) setUpdateReady(true);
+      return fresh;
+    } catch { return null; }
+  }, [version]);
+  useEffect(() => {
+    const first = setTimeout(async () => {
+      const r = await checkUpdate(true);
+      if (wantsUpdateCheck.current) { wantsUpdateCheck.current = false; if (r === false) flash(t('زئير على أحدث نسخة', 'Zaeer is up to date')); }
+    }, 1500);
+    const onVis = () => { if (document.visibilityState === 'visible') void checkUpdate(); };
+    document.addEventListener('visibilitychange', onVis);
+    // A new service worker took over (it changed on the server): the page is older than it.
+    const hadController = !!navigator.serviceWorker?.controller;
+    const onCtl = () => { if (hadController) setUpdateReady(true); };
+    navigator.serviceWorker?.addEventListener('controllerchange', onCtl);
+    return () => { clearTimeout(first); document.removeEventListener('visibilitychange', onVis); navigator.serviceWorker?.removeEventListener('controllerchange', onCtl); };
+  }, [checkUpdate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applyUpdate = async () => {
+    save();
+    try { const reg = await navigator.serviceWorker?.getRegistration('/zaeer'); await reg?.update(); } catch { /* reload anyway */ }
+    location.reload(); // the worker answers navigations network-first: this loads the new build
+  };
+  const manualCheck = async () => {
+    setChecking(true);
+    const r = await checkUpdate(true);
+    setChecking(false);
+    if (r === false) flash(t('زئير على أحدث نسخة', 'Zaeer is up to date'));
+    else if (r === null) flash(t('تعذّر التحقق — تأكد من الاتصال', 'Could not check — are you online?'));
+  };
+
+  // ── the listener's order ───────────────────────────────────────────────────────
+  const reorder = (key: string, ids: number[]) => {
+    if (key === 'fav') { setLikes(ids); write(LIKES, ids); }
+    else setOrders(o => { const n = { ...o, [key]: ids }; write(ORDER, n); return n; });
+    // The list playing now follows at once, so «التالي» is the next in the new order.
+    setQueue(q => (q.length === ids.length && ids.every(id => q.includes(id)) ? ids : q));
+  };
+  const resetOrder = (key: string | 'all') => {
+    setOrders(o => {
+      const n = key === 'all' ? {} : { ...o }; if (key !== 'all') delete n[key];
+      write(ORDER, n);
+      const restored = key === 'all' ? null : (key === 'misc' ? baseLoose : baseShelves.find(sh => String(sh.cat.id) === key)?.items)?.map(i => i.id);
+      if (restored) setQueue(q => (q.length === restored.length && restored.every(id => q.includes(id)) ? restored : q));
+      return n;
+    });
+  };
+
   // ── the tab bar ────────────────────────────────────────────────────────────────
   const tabs = useMemo(() => [
-    { key: 'fav' as Tab, label: t('المفضلة', 'Favourites'), fav: true },
-    ...shelves.map(s => ({ key: s.cat.id as Tab, label: catName(s.cat), fav: false })),
-    ...(loose.length ? [{ key: 'misc' as Tab, label: t('منوعات', 'More'), fav: false }] : []),
-  ], [shelves, loose, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
+    { key: 'home' as Tab, label: t('الرئيسية', 'Home'), icon: 'home' as const },
+    { key: 'fav' as Tab, label: t('المفضلة', 'Favourites'), icon: 'heart' as const },
+    ...(videos.length ? [{ key: 'video' as Tab, label: t('فيديوهات', 'Videos'), icon: 'video' as const }] : []),
+    ...shelves.map(s => ({ key: s.cat.id as Tab, label: catName(s.cat), icon: null })),
+    ...(loose.length ? [{ key: 'misc' as Tab, label: t('منوعات', 'More'), icon: null }] : []),
+  ], [shelves, loose, videos.length, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   useLayoutEffect(() => { tabRefs.current.get(String(tab))?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [tab]);
+
+  // ── arranging a list by hand ───────────────────────────────────────────────────
+  // The grip drags at once; a finger pressed and HELD on a row (400ms) drags too, while a
+  // quick swipe still scrolls; a mouse drags any row after 6px. Positions are read on
+  // WINDOW (React moves the row's node as the order changes). The row's new place is the
+  // count of OTHER rows whose middle is above the finger. A tap that ended a drag does not play.
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const [dragId, setDragId] = useState<number | null>(null);
+  const dragRef = useRef<{ id: number; key: string; ids: number[] } | null>(null);
+  const noClickUntil = useRef(0);
+  const beginDrag = (id: number, key: string, ids: number[]) => {
+    dragRef.current = { id, key, ids };
+    setDragId(id);
+    try { navigator.vibrate?.(15); } catch { /* not supported */ }
+  };
+  const endDrag = () => {
+    if (dragRef.current) noClickUntil.current = Date.now() + 400;
+    dragRef.current = null; setDragId(null);
+  };
+  const placeAt = (y: number) => {
+    const d = dragRef.current; const list = listRef.current;
+    if (!d || !list) return;
+    const sc = document.getElementById('zaeer-scroll');
+    if (sc) { const box = sc.getBoundingClientRect(); if (y < box.top + 50) sc.scrollBy(0, -14); else if (y > box.bottom - 110) sc.scrollBy(0, 14); }
+    let k = 0;
+    list.querySelectorAll<HTMLElement>('li[data-id]').forEach(li => {
+      if (Number(li.dataset.id) === d.id) return;
+      const r = li.getBoundingClientRect();
+      if (r.top + r.height / 2 < y) k++;
+    });
+    const rest = d.ids.filter(x => x !== d.id);
+    const next = [...rest.slice(0, k), d.id, ...rest.slice(k)];
+    if (next.join() !== d.ids.join()) { d.ids = next; reorder(d.key, next); }
+  };
+  const onRowPointerDown = (e: React.PointerEvent, id: number, key: string, ids: number[]) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    const y0 = e.clientY; let started = false;
+    const mv = (ev: PointerEvent) => {
+      if (!started) { if (Math.abs(ev.clientY - y0) < 6) return; started = true; beginDrag(id, key, ids); }
+      ev.preventDefault(); placeAt(ev.clientY);
+    };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); endDrag(); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
+  const onRowTouchStart = (e: React.TouchEvent, id: number, key: string, ids: number[], holdMs: number) => {
+    if (e.touches.length !== 1) return;
+    const x0 = e.touches[0].clientX, y0 = e.touches[0].clientY;
+    let timer = holdMs ? window.setTimeout(() => { timer = 0; beginDrag(id, key, ids); }, holdMs) : 0;
+    if (!holdMs) beginDrag(id, key, ids);
+    const cleanup = () => {
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener('touchmove', mv); window.removeEventListener('touchend', end); window.removeEventListener('touchcancel', end);
+    };
+    function mv(ev: TouchEvent) {
+      const pt = ev.touches[0];
+      if (!dragRef.current) { if (Math.hypot(pt.clientX - x0, pt.clientY - y0) > 8) cleanup(); return; }
+      ev.preventDefault(); placeAt(pt.clientY);
+    }
+    function end() { cleanup(); endDrag(); }
+    window.addEventListener('touchmove', mv, { passive: false });
+    window.addEventListener('touchend', end); window.addEventListener('touchcancel', end);
+  };
 
   // ── rows ───────────────────────────────────────────────────────────────────────
   const cover = (it: Item, size: 160 | 320 | 640, className = '') => {
@@ -526,13 +711,29 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
       ? <span className="w-6 flex justify-center text-[#F5C518]" title={t('محفوظة — تعمل بدون نت', 'Saved — plays offline')} aria-label={t('محفوظة على الجهاز', 'Saved on device')}><Icon name="check" size={16} /></span>
       : <span className="w-6" aria-hidden />;
 
-  const row = (it: Item, list: number[], n: number, opts: { showCat?: boolean; onPick?: () => void } = {}) => {
+  const row = (it: Item, list: number[], n: number, opts: { showCat?: boolean; onPick?: () => void; arrangeKey?: string } = {}) => {
     const on = it.id === currentId;
     const ok = available(it.id);
+    const key = opts.arrangeKey;
+    const canArrange = !!key && list.length > 1;
+    const dragging = dragId === it.id;
     return (
-      <li key={it.id} className={`flex items-center gap-1 rounded-xl transition ${on ? 'bg-white/10' : ''} ${ok ? '' : 'opacity-45'}`}>
+      <li key={it.id} data-id={it.id}
+        onPointerDown={canArrange ? e => onRowPointerDown(e, it.id, key!, list) : undefined}
+        onTouchStart={canArrange ? e => onRowTouchStart(e, it.id, key!, list, 400) : undefined}
+        onContextMenu={canArrange ? e => e.preventDefault() : undefined}
+        className={`flex items-center gap-1 rounded-xl transition select-none [-webkit-touch-callout:none] ${dragging ? 'relative z-10 scale-[1.02] bg-[#F5C518]/25 ring-2 ring-[#F5C518] shadow-2xl' : on ? 'bg-white/10' : ''} ${ok ? '' : 'opacity-45'}`}>
         <button type="button" aria-current={on ? 'true' : undefined}
+          onKeyDown={canArrange ? e => {
+            // Keyboard path: Alt + ↑/↓ moves the focused row.
+            if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+            e.preventDefault();
+            const i = list.indexOf(it.id); const j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+            if (j < 0 || j >= list.length) return;
+            const next = [...list]; [next[i], next[j]] = [next[j], next[i]]; reorder(key!, next);
+          } : undefined}
           onClick={() => {
+            if (Date.now() < noClickUntil.current) return;
             if (!ok) { flash(t('هذه المادة غير محمّلة على جهازك — اتصل بالإنترنت لتشغيلها', 'Not saved on this device — connect to play it')); return; }
             play(it.id, list); opts.onPick?.();
           }}
@@ -555,21 +756,164 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
           className={`w-11 h-11 shrink-0 flex items-center justify-center ${liked(it.id) ? 'text-[#F5C518]' : 'text-white/45'}`}>
           <Icon name="heart" size={20} fill={liked(it.id) ? 'currentColor' : 'none'} />
         </button>
+        {canArrange && (
+          <span aria-hidden title={t('اسحب لتغيير الترتيب', 'Drag to reorder')}
+            onTouchStart={e => { e.stopPropagation(); onRowTouchStart(e, it.id, key!, list, 0); }}
+            onPointerDown={e => { if (e.pointerType !== 'touch') { e.stopPropagation(); onRowPointerDown(e, it.id, key!, list); } }}
+            className="shrink-0 w-8 h-12 -ms-1 flex items-center justify-center text-white/35 cursor-grab touch-none">
+            <Icon name="grip" size={18} />
+          </span>
+        )}
       </li>
     );
   };
+
+  // ── videos ─────────────────────────────────────────────────────────────────────
+  // Their own tab, one chip per video category (no mixed «الكل», like the audio). A video
+  // plays in a full-screen layer and pauses the audio; it is not saved for offline (too big).
+  const videoShelves = useMemo(() => {
+    const list = videoCategories.map(c => ({ key: String(c.id), label: catName(c), items: videos.filter(v => v.categoryId === c.id) })).filter(x => x.items.length);
+    const rest = videos.filter(v => !list.some(x => x.items.includes(v)));
+    return rest.length ? [...list, { key: 'misc', label: t('منوعات', 'More'), items: rest }] : list;
+  }, [videos, videoCategories, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [videoCat, setVideoCat] = useState<string | null>(null);
+  const vShelf = videoShelves.find(x => x.key === videoCat) ?? videoShelves[0];
+  const [video, setVideo] = useState<{ id: number; list: number[] } | null>(null);
+  const videoById = useMemo(() => new Map(videos.map(v => [v.id, v])), [videos]);
+  const openVideo = (v: Item, list: number[]) => {
+    if (!online) { flash(t('الفيديوهات تحتاج اتصالاً بالإنترنت', 'Videos need an internet connection')); return; }
+    audio.current?.pause();
+    if (video) setVideo({ id: v.id, list });
+    else { setVideo({ id: v.id, list }); pushLayer(() => setVideo(null)); }
+  };
+  const videoListFor = (v: Item) => (videoShelves.find(x => x.items.includes(v))?.items ?? [v]).map(x => x.id);
+  const newestVideos = useMemo(() => [...videos].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10), [videos]);
 
   // ── the selected tab ───────────────────────────────────────────────────────────
   const shelf = typeof tab === 'number' ? shelves.find(s => s.cat.id === tab) : null;
   const tabItems = tab === 'fav' ? likes.map(id => byId.get(id)).filter((x): x is Item => !!x) : tab === 'misc' ? loose : shelf?.items ?? [];
   const tabIds = tabItems.map(i => i.id);
-  const resumeHere = tab !== 'fav' ? tabItems.find(i => positions[i.id] != null && i.id !== currentId) : undefined;
+  const tabKey = typeof tab === 'number' ? String(tab) : tab;
+  const customOrder = tab !== 'fav' && tab !== 'home' && tab !== 'video' && !!orders[tabKey]?.length;
   const firstPlayable = tabItems.find(i => available(i.id));
   const recentItems = recent.map(id => byId.get(id)).filter((x): x is Item => !!x).slice(0, 12);
 
-  const body = (
+  // «الرئيسية»
+  // No «أكمل الاستماع» card anywhere (the owner's rule): it kept an old track on screen
+  // after another was chosen and confused listeners. A long story still resumes silently.
+  const NEW_DAYS = 30;
+  const newest = useMemo(() => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12), [items]);
+  const isNew = (i: Item) => Date.now() - Date.parse(i.createdAt) < NEW_DAYS * 864e5;
+  const mine = useMemo(() => Object.entries(plays).filter(([id, n]) => n >= 2 && byId.has(Number(id)))
+    .sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id]) => byId.get(Number(id))!), [plays, byId]);
+  const popular = useMemo(() => [...items].filter(i => i.viewCount > 0).sort((a, b) => b.viewCount - a.viewCount).slice(0, 10), [items]);
+  const pickFromHome = (it: Item) => {
+    if (!available(it.id)) { flash(t('هذه المادة غير محمّلة على جهازك — اتصل بالإنترنت لتشغيلها', 'Not saved on this device — connect to play it')); return; }
+    play(it.id, queueFor(it)); // a track always plays through its own category
+  };
+  const card = (it: Item, badge?: string) => {
+    const on = it.id === currentId;
+    return (
+      <li key={it.id} className="shrink-0 w-[132px]">
+        <button type="button" onClick={() => pickFromHome(it)} aria-current={on ? 'true' : undefined} className={`block w-full text-start ${available(it.id) ? '' : 'opacity-45'}`}>
+          <span className="relative block">
+            {cover(it, 320, `w-[132px] h-[132px] rounded-2xl ${on ? 'ring-2 ring-[#F5C518]' : ''}`)}
+            {badge && <span className="absolute top-2 start-2 px-2 py-0.5 rounded-full bg-[#F5C518] text-[#0b0b0f] text-[10px] font-black">{badge}</span>}
+            {on && playing && <span className="absolute bottom-2 end-2 w-8 h-8 rounded-full bg-[#0b0b0f]/80 text-[#F5C518] flex items-center justify-center"><Bars /></span>}
+          </span>
+          <span className={`block mt-2 text-sm font-bold leading-snug line-clamp-2 ${on ? 'text-[#F5C518]' : 'text-white'}`}>{name(it)}</span>
+          {it.category && <span className="block text-[11px] text-white/55 truncate">{catName(it.category)}</span>}
+        </button>
+      </li>
+    );
+  };
+  const rail = (title: string, icon: 'sparkle' | 'trend' | 'clock' | 'heart', list: Item[], badge?: (i: Item) => string | undefined) => list.length > 0 && (
+    <section className="mb-7">
+      <h3 className="flex items-center gap-2 text-base font-black text-white mb-3"><Icon name={icon} size={18} className="text-[#F5C518]" />{title}</h3>
+      <ul className="flex gap-3 overflow-x-auto -mx-3 px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{list.map(i => card(i, badge?.(i)))}</ul>
+    </section>
+  );
+  const ranked = (title: string, list: Item[]) => list.length > 0 && (
+    <section className="mb-7">
+      <h3 className="flex items-center gap-2 text-base font-black text-white mb-2"><Icon name="trend" size={18} className="text-[#F5C518]" />{title}</h3>
+      <ul className="space-y-0.5">{list.slice(0, 5).map((it, n) => row(it, queueFor(it), n + 1, { showCat: true }))}</ul>
+    </section>
+  );
+
+  const videoCard = (v: Item, list: number[], fresh = false) => {
+    const thumb = mediaThumbUrl(v.coverUrl ?? v.previewUrl, 640);
+    return (
+      <button type="button" onClick={() => openVideo(v, list)} className={`block w-full text-start ${online ? '' : 'opacity-45'}`}>
+        <span className="relative block aspect-video rounded-2xl overflow-hidden bg-[#1c1c24]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {thumb ? <img src={thumb} alt="" loading="lazy" className="w-full h-full object-cover" /> : <span className="w-full h-full flex items-center justify-center text-white/40"><Icon name="video" size={36} /></span>}
+          {thumb && <span className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-black/55 text-white flex items-center justify-center"><Icon name="play" size={22} /></span></span>}
+          {fresh && <span className="absolute top-2 start-2 px-2 py-0.5 rounded-full bg-[#F5C518] text-[#0b0b0f] text-[10px] font-black">{t('جديد', 'New')}</span>}
+          {formatDuration(v.durationSec) && <span dir="ltr" className="absolute bottom-2 end-2 px-1.5 py-0.5 rounded-md bg-black/70 text-[11px] font-bold tabular-nums">{formatDuration(v.durationSec)}</span>}
+        </span>
+        <span className="block mt-2 text-sm font-bold leading-snug line-clamp-2 text-white">{name(v)}</span>
+      </button>
+    );
+  };
+  const videoTab = (
     <section id="zaeer-tabpanel" role="tabpanel">
-      <div className="flex items-center gap-2 mb-3">
+      <h2 className="text-xl font-black text-white mb-3">{t('فيديوهات', 'Videos')}</h2>
+      {videoShelves.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto -mx-3 px-3 mb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {videoShelves.map(x => (
+            <button key={x.key} type="button" onClick={() => setVideoCat(x.key)} aria-pressed={x === vShelf}
+              className={`shrink-0 h-9 px-4 rounded-full text-[13px] font-bold whitespace-nowrap ${x === vShelf ? 'bg-white text-[#0b0b0f]' : 'bg-white/[0.08] text-white/85'}`}>{x.label}</button>
+          ))}
+        </div>
+      )}
+      {!online && <p className="text-xs text-amber-300 mb-3">{t('الفيديوهات تحتاج اتصالاً بالإنترنت.', 'Videos need an internet connection.')}</p>}
+      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-5">
+        {vShelf?.items.map(v => <li key={v.id}>{videoCard(v, vShelf.items.map(x => x.id), isNew(v))}</li>)}
+      </ul>
+    </section>
+  );
+
+  const home = (
+    <section id="zaeer-tabpanel" role="tabpanel">
+      {rail(t('أحدث ما نزل', 'Just added'), 'sparkle', newest, i => (isNew(i) ? t('جديد', 'New') : undefined))}
+      {newestVideos.length > 0 && (
+        <section className="mb-7">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="flex items-center gap-2 text-base font-black text-white"><Icon name="video" size={18} className="text-[#F5C518]" />{t('أحدث الفيديوهات', 'New videos')}</h3>
+            <button type="button" onClick={() => chooseTab('video')} className="text-xs font-bold text-[#F5C518] min-h-[32px] px-1">{t('الكل', 'See all')}</button>
+          </div>
+          <ul className="flex gap-3 overflow-x-auto -mx-3 px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {newestVideos.map(v => <li key={v.id} className="shrink-0 w-[220px]">{videoCard(v, videoListFor(v), isNew(v))}</li>)}
+          </ul>
+        </section>
+      )}
+      {rail(t('أكثر ما تسمعه', 'Your most played'), 'heart', mine)}
+      {ranked(t('الأكثر استماعاً', 'Most played'), popular)}
+      {rail(t('استمعت مؤخراً', 'Recently played'), 'clock', recentItems)}
+      {shelves.length + (loose.length ? 1 : 0) > 0 && (
+        <section className="mb-4">
+          <h3 className="text-base font-black text-white mb-3">{t('التصنيفات', 'Categories')}</h3>
+          <div className="grid grid-cols-2 gap-2.5">
+            {[...shelves.map(sh => ({ key: sh.cat.id as Tab, label: catName(sh.cat), first: sh.items[0], n: sh.items.length })),
+              ...(loose.length ? [{ key: 'misc' as Tab, label: t('منوعات', 'More'), first: loose[0], n: loose.length }] : [])].map(c => (
+              <button key={String(c.key)} type="button" onClick={() => chooseTab(c.key)} className="flex items-center gap-2.5 p-2 rounded-2xl bg-white/[0.07] text-start active:bg-white/15">
+                {c.first ? cover(c.first, 160, 'w-12 h-12 rounded-xl shrink-0') : null}
+                <span className="min-w-0">
+                  <span className="block text-sm font-black text-white truncate">{c.label}</span>
+                  <span className="block text-[11px] text-white/55">{c.n} {t('مادة', c.n === 1 ? 'track' : 'tracks')}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {!items.length && <p className="text-center text-white/60 py-20">{t('لا توجد صوتيات بعد — قريباً بإذن الله.', 'Nothing yet — coming soon.')}</p>}
+    </section>
+  );
+
+  const body = tab === 'home' ? home : tab === 'video' ? videoTab : (
+    <section id="zaeer-tabpanel" role="tabpanel">
+      <div className="flex items-center gap-2 mb-2">
         <div className="flex-1 min-w-0">
           <h2 className="text-xl font-black text-white truncate">{tab === 'fav' ? t('المفضلة', 'Favourites') : tab === 'misc' ? t('منوعات', 'More') : shelf ? catName(shelf.cat) : ''}</h2>
           <p className="text-xs text-white/60">{tabItems.length} {t('مادة', tabItems.length === 1 ? 'track' : 'tracks')}</p>
@@ -581,36 +925,20 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
             className="h-11 px-5 rounded-full bg-[#F5C518] text-[#0b0b0f] font-black text-sm inline-flex items-center gap-2"><Icon name="play" size={18} />{t('تشغيل', 'Play')}</button>
         </>}
       </div>
-
-      {resumeHere && (
-        <button type="button" onClick={() => play(resumeHere.id, tabIds)} className="w-full mb-3 flex items-center gap-3 p-2 rounded-2xl bg-white/[0.07] text-start">
-          {cover(resumeHere, 160, 'w-12 h-12 rounded-xl shrink-0')}
-          <span className="flex-1 min-w-0">
-            <span className="block text-[11px] font-black text-[#F5C518]">{t('أكمل الاستماع', 'Continue listening')}</span>
-            <span className="block text-sm font-bold text-white truncate">{name(resumeHere)}</span>
-            {resumeHere.durationSec ? <span className="block mt-1.5 h-1 rounded-full bg-white/15 overflow-hidden" dir="ltr"><span className="block h-full bg-[#F5C518]" style={{ width: `${Math.min(100, (positions[resumeHere.id] / resumeHere.durationSec) * 100)}%` }} /></span> : null}
-          </span>
-          <span className="w-10 h-10 rounded-full bg-[#F5C518] text-[#0b0b0f] flex items-center justify-center shrink-0" aria-hidden><Icon name="play" size={18} /></span>
-        </button>
+      {tabItems.length > 1 && (
+        <div className="flex items-center justify-between gap-2 mb-2 min-h-[32px]">
+          <p className="text-[11px] text-white/50 flex items-center gap-1"><Icon name="grip" size={13} />{t('رتّبها بنفسك: اسحب من النقاط أو اضغط مطوّلاً على أي مادة', 'Arrange it yourself: drag the dots, or press and hold a track')}</p>
+          {customOrder && <button type="button" onClick={() => resetOrder(tabKey)} className="shrink-0 h-8 px-3 rounded-full bg-white/10 text-xs font-bold inline-flex items-center gap-1"><Icon name="undo" size={13} />{t('الترتيب الأصلي', 'Original order')}</button>}
+        </div>
       )}
 
       {tabItems.length ? (
-        <ul className="space-y-0.5">{tabItems.map((it, n) => row(it, tabIds, n + 1, { showCat: tab === 'fav' }))}</ul>
+        <ul ref={listRef} className="space-y-0.5">{tabItems.map((it, n) => row(it, tabIds, n + 1, { showCat: tab === 'fav', arrangeKey: tabKey }))}</ul>
       ) : tab === 'fav' ? (
         <p className="text-sm text-white/60 py-8 text-center leading-relaxed">{t('اضغط القلب بجانب أي مادة لتجدها هنا.', 'Tap the heart beside any track to keep it here.')}</p>
       ) : (
         <p className="text-sm text-white/60 py-8 text-center">{t('لا توجد مواد هنا بعد.', 'Nothing here yet.')}</p>
       )}
-
-      {tab === 'fav' && recentItems.length > 0 && (
-        <details className="mt-6 group">
-          <summary className="cursor-pointer list-none flex items-center justify-between py-2 text-sm font-black text-white/80">
-            {t('استمعت مؤخراً', 'Recently played')}<Icon name="down" size={18} className="transition group-open:rotate-180" />
-          </summary>
-          <ul className="space-y-0.5 mt-1">{recentItems.map((it, n) => row(it, queueFor(it), n + 1, { showCat: true }))}</ul>
-        </details>
-      )}
-      {!items.length && <p className="text-center text-white/60 py-20">{t('لا توجد صوتيات بعد — قريباً بإذن الله.', 'Nothing yet — coming soon.')}</p>}
     </section>
   );
 
@@ -646,7 +974,9 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
         <img src="/zaeer/icon-192.png" alt="" width={34} height={34} className="w-[34px] h-[34px] rounded-xl" />
         <h1 className="flex-1 text-lg font-black leading-none">{t('زئير', 'Zaeer')}</h1>
         <button type="button" onClick={openSearch} aria-label={t('بحث', 'Search')} className="w-11 h-11 rounded-full flex items-center justify-center text-white/85 hover:bg-white/10"><Icon name="search" size={21} /></button>
-        <button type="button" onClick={() => openSheet('more')} aria-label={t('المزيد', 'More')} className="w-11 h-11 rounded-full flex items-center justify-center text-white/85 hover:bg-white/10"><Icon name="more" size={21} /></button>
+        <button type="button" onClick={openSettings} aria-label={t('الإعدادات', 'Settings')} className="relative w-11 h-11 rounded-full flex items-center justify-center text-white/85 hover:bg-white/10">
+          <Icon name="settings" size={21} />{updateReady && <span className="absolute top-2 end-2 w-2.5 h-2.5 rounded-full bg-[#F5C518]" aria-hidden />}
+        </button>
       </header>
 
       {/* tabs: one per category; «المفضلة» first */}
@@ -658,7 +988,7 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
               <button key={String(tb.key)} ref={n => { if (n) tabRefs.current.set(String(tb.key), n); }} type="button" role="tab" aria-selected={on} aria-controls="zaeer-tabpanel"
                 onClick={() => chooseTab(tb.key)}
                 className={`shrink-0 h-11 px-4 rounded-full text-sm font-bold whitespace-nowrap max-w-[12rem] truncate inline-flex items-center gap-1.5 transition ${on ? 'bg-[#F5C518] text-[#0b0b0f]' : 'bg-white/[0.08] text-white/85'}`}>
-                {tb.fav && <Icon name="heart" size={16} fill={on ? 'currentColor' : 'none'} />}{tb.label}
+                {tb.icon && <Icon name={tb.icon} size={16} fill={tb.icon === 'heart' && on ? 'currentColor' : 'none'} />}{tb.label}
               </button>
             );
           })}
@@ -674,7 +1004,17 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
 
       <main id="zaeer-scroll" className="flex-1 overflow-y-auto overscroll-contain">
         <div className="max-w-3xl mx-auto px-3 pt-4" style={{ paddingBottom: `calc(${current ? 96 : 24}px + env(safe-area-inset-bottom))` }}>
-          {canInstall && !installHidden && (
+          {updateReady && (
+            <div role="status" className="mb-4 flex items-center gap-2 p-2 ps-3 rounded-2xl border border-[#F5C518]/40 bg-[#F5C518]/15">
+              <Icon name="refresh" size={20} className="text-[#F5C518] shrink-0" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-black">{t('نسخة جديدة من زئير', 'A new version of Zaeer')}</span>
+                <span className="block text-xs text-white/65">{t('حدّث الآن لتحصل على آخر التحسينات', 'Update now to get the latest improvements')}</span>
+              </span>
+              <button type="button" onClick={() => void applyUpdate()} className="h-9 px-4 rounded-full bg-[#F5C518] text-[#0b0b0f] text-xs font-black">{t('تحديث', 'Update')}</button>
+            </div>
+          )}
+          {canInstall && !installHidden && !updateReady && (
             <div className="mb-4 flex items-center gap-2 p-2 ps-3 rounded-2xl border border-[#F5C518]/30 bg-[#F5C518]/10">
               <button type="button" onClick={() => openSheet('install')} className="flex-1 min-w-0 text-start">
                 <span className="block text-sm font-black">{t('ثبّت زئير على موبايلك', 'Install Zaeer on your phone')}</span>
@@ -834,8 +1174,10 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
               <p className="text-xs text-white/60">{t('صوت الأسد — أغاني وقصص مسلم ليدر', "The lion's voice — Moslim Leader's songs and stories")}</p>
             </div>
           </div>
-          {standalone ? (
-            <p className="text-sm text-white/80 px-2">{t('زئير مثبّت بالفعل على هذا الجهاز.', 'Zaeer is already installed on this device.')}</p>
+          {installed && !installEvt ? (
+            <p className="text-sm text-white/80 px-2 leading-relaxed">{standalone
+              ? t('زئير مثبّت على هذا الجهاز.', 'Zaeer is installed on this device.')
+              : t('زئير مثبّت بالفعل على جهازك — افتحه من أيقونة «ZAEER زئير» على الشاشة الرئيسية.', 'Zaeer is already installed — open it from the “ZAEER زئير” icon on your home screen.')}</p>
           ) : installEvt ? (
             <button type="button" onClick={() => void install()} className="w-full h-12 rounded-full bg-[#F5C518] text-[#0b0b0f] font-black inline-flex items-center justify-center gap-2"><Icon name="download" size={19} />{t('ثبّت التطبيق', 'Install the app')}</button>
           ) : ios ? (
@@ -854,30 +1196,175 @@ export default function ZaeerApp({ items, categories }: { items: Item[]; categor
         </BottomSheet>
       )}
 
-      {/* more */}
-      {sheet === 'more' && (
-        <BottomSheet label={t('المزيد', 'More')} onClose={popLayer}>
-          {canInstall && (
-            <button type="button" onClick={() => { setSheet('install'); }} className="w-full min-h-[48px] px-3 rounded-xl hover:bg-white/5 font-bold flex items-center gap-3 text-start"><Icon name="download" size={19} className="text-[#F5C518]" />{t('ثبّت زئير على موبايلك', 'Install Zaeer')}</button>
-          )}
-          <div className="px-3 py-3 rounded-xl bg-white/[0.05] my-2">
-            <p className="font-bold text-sm flex items-center gap-2"><Icon name="check" size={17} className="text-[#F5C518]" />{t('الاستماع بدون نت', 'Offline listening')}</p>
-            <p className="text-xs text-white/60 mt-1 leading-relaxed">{t('أي مادة تسمعها تُحفظ على جهازك تلقائياً وتشتغل بعد كده بدون نت.', 'Anything you play is saved on your device automatically and then plays offline.')}</p>
-            <p className="text-xs text-white/80 mt-2">{saved.size} {t('مادة محفوظة', 'saved tracks')} · {mb(dlBytes)} {t('من', 'of')} {mb(DL_CAP)}</p>
-            <label className="flex items-center justify-between gap-3 mt-3 min-h-[44px] text-sm font-bold">
-              {t('الحفظ على الواي فاي فقط', 'Save on Wi-Fi only')}
-              <input type="checkbox" checked={wifiOnly} onChange={e => { setWifiOnly(e.target.checked); write(WIFI, e.target.checked); }} className="w-5 h-5 accent-[#F5C518]" />
-            </label>
-            {saved.size > 0 && <button type="button" onClick={() => void clearDownloads()} className="mt-1 min-h-[44px] text-sm font-bold text-red-400">{t('حذف كل المحفوظ', 'Delete all saved tracks')}</button>}
+      {/* video */}
+      {video && videoById.get(video.id) && (
+        <VideoLayer item={videoById.get(video.id)!} list={video.list.map(id => videoById.get(id)).filter((x): x is Item => !!x)}
+          onPick={v => setVideo({ id: v.id, list: video.list })} onClose={popLayer} t={t} name={name} isEn={isEn} />
+      )}
+
+      {/* settings */}
+      {settingsOpen && (
+        <div role="dialog" aria-modal="true" aria-label={t('الإعدادات', 'Settings')} className="fixed inset-0 z-[25] bg-[#0b0b0f] flex flex-col">
+          <div className="flex items-center gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2 border-b border-white/5">
+            <button type="button" onClick={popLayer} aria-label={t('رجوع', 'Back')} className="w-11 h-11 flex items-center justify-center text-white/85"><Icon name="back" size={22} /></button>
+            <h2 className="text-lg font-black">{t('الإعدادات', 'Settings')}</h2>
           </div>
-          <a href={isEn ? '/en' : '/'} className="w-full min-h-[48px] px-3 rounded-xl hover:bg-white/5 font-bold flex items-center gap-3"><Icon name="external" size={18} />{t('موقع مسلم ليدر', 'Moslim Leader website')}</a>
-        </BottomSheet>
+          <div className="flex-1 overflow-y-auto px-3 py-4" style={{ paddingBottom: `calc(${current ? 96 : 24}px + env(safe-area-inset-bottom))` }}>
+            <div className="max-w-xl mx-auto space-y-5">
+              <SettingsGroup title={t('التطبيق', 'App')}>
+                <div className="flex items-center gap-3 px-3 py-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/zaeer/icon-192.png" alt="" width={44} height={44} className="w-11 h-11 rounded-xl" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-black text-sm">ZAEER زئير</p>
+                    <p className="text-xs text-white/55">{installed ? t('مثبّت على هذا الجهاز', 'Installed on this device') : t('غير مثبّت', 'Not installed')} · {t('نسخة', 'Version')} <span dir="ltr">{version.slice(0, 8)}</span></p>
+                  </div>
+                </div>
+                {updateReady ? (
+                  <SettingsButton icon="refresh" accent onClick={() => void applyUpdate()}>{t('حدّث زئير الآن', 'Update Zaeer now')}</SettingsButton>
+                ) : (
+                  <SettingsButton icon={checking ? 'loader' : 'refresh'} onClick={() => void manualCheck()}>{t('البحث عن تحديث', 'Check for updates')}</SettingsButton>
+                )}
+                {canInstall && <SettingsButton icon="download" accent onClick={() => openSheet('install')}>{t('ثبّت زئير على موبايلك', 'Install Zaeer')}</SettingsButton>}
+                <SettingsButton icon="globe" onClick={toggleLang}>{t('اللغة: العربية — التبديل إلى English', 'Language: English — switch to العربية')}</SettingsButton>
+              </SettingsGroup>
+
+              <SettingsGroup title={t('الاستماع بدون نت', 'Offline listening')}>
+                <SettingsToggle checked={autoSave} onChange={v => { setAutoSave(v); write(AUTOSAVE, v); }}
+                  label={t('احفظ ما أسمعه تلقائياً', 'Save what I play automatically')} hint={t('أي مادة تسمعها تُحفظ على جهازك وتشتغل بعد كده بدون نت.', 'Anything you play is kept on your device and then plays offline.')} />
+                <SettingsToggle checked={wifiOnly} disabled={!autoSave} onChange={v => { setWifiOnly(v); write(WIFI, v); }} label={t('الحفظ على الواي فاي فقط', 'Save on Wi-Fi only')} />
+                <div className="px-3 py-3">
+                  <p className="text-xs text-white/70">{saved.size} {t('مادة محفوظة', 'saved tracks')} · {mb(dlBytes)} {t('من', 'of')} {mb(DL_CAP)}</p>
+                  <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden" dir="ltr"><div className="h-full bg-[#F5C518]" style={{ width: `${Math.min(100, (dlBytes / DL_CAP) * 100)}%` }} /></div>
+                  <p className="text-[11px] text-white/45 mt-2 leading-relaxed">{t('لو امتلأت المساحة يُحذف الأقدم استماعاً أولاً — والمفضلة لا تُحذف.', 'When full, the least recently played go first — favourites are kept.')}</p>
+                </div>
+                {saved.size > 0 && <SettingsButton icon="trash" danger onClick={() => void clearDownloads()}>{t('حذف كل المحفوظ', 'Delete all saved tracks')}</SettingsButton>}
+              </SettingsGroup>
+
+              <SettingsGroup title={t('التشغيل', 'Playback')}>
+                <SettingsToggle checked={resumeOn} onChange={v => { setResumeOn(v); write(RESUME, v); }}
+                  label={t('أكمل القصص الطويلة من حيث توقفت', 'Resume long stories where I stopped')} />
+                <SettingsToggle checked={repeat !== 'off'} onChange={v => setRepeat(v ? 'all' : 'off')}
+                  label={t('عند انتهاء القائمة ابدأ من أولها', 'Start the list again when it ends')} />
+                <div className="px-3 py-3 flex items-center justify-between gap-3">
+                  <span className="text-sm font-bold">{t('سرعة التشغيل', 'Playback speed')}</span>
+                  <span className="flex gap-1" dir="ltr">{RATES.map(r => (
+                    <button key={r} type="button" onClick={() => setRate(r)} aria-pressed={rate === r} className={`h-9 min-w-[44px] px-2 rounded-full text-xs font-black ${rate === r ? 'bg-[#F5C518] text-[#0b0b0f]' : 'bg-white/10 text-white/80'}`}>{r}×</button>
+                  ))}</span>
+                </div>
+              </SettingsGroup>
+
+              <SettingsGroup title={t('القوائم والسجل', 'Lists and history')}>
+                {Object.keys(orders).length > 0 && <SettingsButton icon="undo" onClick={() => { resetOrder('all'); flash(t('رجعت كل القوائم لترتيبها الأصلي', 'All lists are back to their original order')); }}>{t('إعادة كل القوائم لترتيبها الأصلي', 'Restore every list’s original order')}</SettingsButton>}
+                <SettingsButton icon="clock" onClick={() => { if (!confirm(t('مسح سجل الاستماع؟', 'Clear listening history?'))) return; setRecent([]); write(RECENT, []); setPlays({}); write(PLAYS, {}); setPositions({}); write(POS, {}); flash(t('تم مسح السجل', 'History cleared')); }}>{t('مسح سجل الاستماع', 'Clear listening history')}</SettingsButton>
+              </SettingsGroup>
+
+              <a href={isEn ? '/en' : '/'} className="w-full min-h-[48px] px-3 rounded-2xl bg-white/[0.05] font-bold flex items-center gap-3"><Icon name="external" size={18} />{t('موقع مسلم ليدر', 'Moslim Leader website')}</a>
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="fixed inset-x-0 z-40 flex justify-center pointer-events-none px-4" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }} role="status" aria-live="polite">
         {toast && <span className="bg-white text-[#0b0b0f] text-sm font-bold px-4 py-2 rounded-2xl shadow-xl max-w-full text-center" dir="auto">{toast}</span>}
       </div>
     </div>
+  );
+}
+
+// ── the video player ──────────────────────────────────────────────────────────────
+
+function VideoLayer({ item, list, onPick, onClose, t, name, isEn }: {
+  item: Item; list: Item[]; onPick: (v: Item) => void; onClose: () => void;
+  t: (ar: string, en: string) => string; name: (i: Item) => string; isEn: boolean;
+}) {
+  const at = list.findIndex(v => v.id === item.id);
+  const next = at >= 0 && at < list.length - 1 ? list[at + 1] : null;
+  const counted = useRef(new Set<number>());
+  const onPlay = () => {
+    if (counted.current.has(item.id) || !navigator.onLine) return;
+    counted.current.add(item.id);
+    void fetch(`/api/media/${item.id}/view`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
+  };
+  const poster = mediaThumbUrl(item.coverUrl ?? item.previewUrl, 640) ?? undefined;
+  const desc = isEn ? item.descriptionEn || item.description : item.description;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={name(item)} className="fixed inset-0 z-[30] bg-[#0b0b0f] flex flex-col">
+      <div className="flex items-center gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] pb-1">
+        <button type="button" onClick={onClose} aria-label={t('رجوع', 'Back')} className="w-11 h-11 flex items-center justify-center text-white/85"><Icon name="back" size={22} /></button>
+        <p className="flex-1 min-w-0 text-sm font-bold truncate">{item.category ? (isEn && item.category.nameEn ? item.category.nameEn : item.category.name) : t('فيديوهات', 'Videos')}</p>
+      </div>
+      <div className="flex-1 overflow-y-auto pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="max-w-3xl mx-auto">
+          {/* The next video starts by itself at the end — a child watching a series expects it. */}
+          <video key={item.id} src={item.url} poster={poster} controls autoPlay playsInline preload="metadata"
+            onPlay={onPlay} onEnded={() => { if (next) onPick(next); }}
+            className="w-full aspect-video bg-black" />
+          <div className="px-4 pt-3">
+            <h2 className="text-lg font-black leading-snug">{name(item)}</h2>
+            {desc && <p className="text-[13px] text-white/60 mt-1 leading-relaxed line-clamp-3">{desc}</p>}
+          </div>
+          {list.length > 1 && (
+            <div className="px-3 mt-5">
+              <h3 className="text-sm font-black text-white/80 px-1 mb-2">{t('في نفس التصنيف', 'In this category')}</h3>
+              <ul className="space-y-1">
+                {list.map((v, n) => {
+                  const on = v.id === item.id;
+                  const th = mediaThumbUrl(v.coverUrl ?? v.previewUrl, 320);
+                  return (
+                    <li key={v.id}>
+                      <button type="button" onClick={() => onPick(v)} aria-current={on ? 'true' : undefined} className={`w-full flex items-center gap-3 p-2 rounded-xl text-start ${on ? 'bg-white/10' : 'active:bg-white/10'}`}>
+                        <span className={`w-5 text-center text-xs tabular-nums ${on ? 'text-[#F5C518]' : 'text-white/50'}`}>{on ? <Icon name="play" size={13} className="mx-auto" /> : n + 1}</span>
+                        <span className="relative w-28 aspect-video rounded-lg overflow-hidden bg-[#1c1c24] shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {th ? <img src={th} alt="" loading="lazy" className="w-full h-full object-cover" /> : <span className="w-full h-full flex items-center justify-center text-white/40"><Icon name="video" size={22} /></span>}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className={`block text-sm font-bold line-clamp-2 ${on ? 'text-[#F5C518]' : 'text-white'}`}>{name(v)}</span>
+                          {formatDuration(v.durationSec) && <span dir="ltr" className="block text-xs text-white/55 tabular-nums mt-0.5">{formatDuration(v.durationSec)}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── settings rows ─────────────────────────────────────────────────────────────────
+
+function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="text-xs font-black text-white/50 px-2 mb-1.5">{title}</h3>
+      <div className="rounded-2xl bg-white/[0.05] divide-y divide-white/5 overflow-hidden">{children}</div>
+    </section>
+  );
+}
+function SettingsButton({ icon, onClick, children, accent = false, danger = false }: { icon: React.ComponentProps<typeof Icon>['name']; onClick: () => void; children: React.ReactNode; accent?: boolean; danger?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} className={`w-full min-h-[50px] px-3 flex items-center gap-3 text-start text-sm font-bold active:bg-white/10 ${danger ? 'text-red-400' : accent ? 'text-[#F5C518]' : 'text-white'}`}>
+      <Icon name={icon} size={19} spin={icon === 'loader'} className={danger ? '' : 'text-[#F5C518]'} />{children}
+    </button>
+  );
+}
+function SettingsToggle({ checked, onChange, label, hint, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
+  return (
+    <label className={`flex items-center justify-between gap-3 px-3 py-3 min-h-[50px] ${disabled ? 'opacity-45' : ''}`}>
+      <span className="min-w-0">
+        <span className="block text-sm font-bold">{label}</span>
+        {hint && <span className="block text-[11px] text-white/50 mt-0.5 leading-relaxed">{hint}</span>}
+      </span>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden dir="ltr" className={`relative shrink-0 w-11 h-6 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-[#F5C518] ${checked ? 'bg-[#F5C518]' : 'bg-white/20'}`}>
+        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      </span>
+    </label>
   );
 }
 

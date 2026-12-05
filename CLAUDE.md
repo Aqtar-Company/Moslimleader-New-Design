@@ -1341,7 +1341,13 @@ Books are protected from download at two levels:
     metadata is the video's; the mini player sits above search and settings (`z-[27]`);
     `toggleLang({ refresh: false })` — a `router.refresh()` remounted the app and stopped
     the audio; the install offer appears only with Chrome's prompt or on iOS; tab order is
-    Home → categories → المفضلة → فيديوهات; counts use `countAr()` (مادتان / ٣ مواد).
+    Home → categories → فيديوهات; counts use `countAr()` (مادتان / ٣ مواد).
+  - **«المفضلة» is a heart in the header, not a tab** (owner, 2026-12-05) — with a count
+    badge; pressed again it returns to «الرئيسية». The tab bar is Home → categories → فيديوهات.
+  - **/media offers زئير**: a card on the audio AND video shelves, and `ZaeerInstallPopup`
+    (centred over a dark backdrop) for a visitor without the app — once per visit, snoozed a
+    week by «ليس الآن» (`zaeer-popup-x`), never when `zaeer-installed` is set. Its button goes
+    to `/zaeer/install` (the install prompt only exists inside زئير's scope).
   - Audio rows are `type = 'mp3'` in the DB (`KIND_TO_TYPE`), NOT `'audio'` — the stream
     route filtered on `'audio'` at first and would have saved nothing offline.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds

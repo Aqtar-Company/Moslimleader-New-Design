@@ -677,7 +677,6 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     { key: 'home' as Tab, label: t('الرئيسية', 'Home'), icon: 'home' as const },
     ...shelves.map(s => ({ key: s.cat.id as Tab, label: catName(s.cat), icon: null })),
     ...(loose.length ? [{ key: 'misc' as Tab, label: t('منوعات', 'More'), icon: null }] : []),
-    { key: 'fav' as Tab, label: t('المفضلة', 'Favourites'), icon: 'heart' as const },
     ...(videos.length ? [{ key: 'video' as Tab, label: t('فيديوهات', 'Videos'), icon: 'video' as const }] : []),
   ], [shelves, loose, videos.length, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -1047,6 +1046,12 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/zaeer/icon-192.png" alt="" width={34} height={34} className="w-[34px] h-[34px] rounded-xl" />
         <h1 className="flex-1 text-lg font-black leading-none">{t('زئير', 'Zaeer')}</h1>
+        {/* «المفضلة» is a heart up here, not a tab (the owner's rule): a second press goes home. */}
+        <button type="button" onClick={() => chooseTab(tab === 'fav' ? 'home' : 'fav')} aria-pressed={tab === 'fav'} aria-label={t('المفضلة', 'Favourites')}
+          className={`relative w-11 h-11 rounded-full flex items-center justify-center ${tab === 'fav' ? 'text-[#F5C518] bg-[#F5C518]/10' : 'text-white/85 hover:bg-white/10'}`}>
+          <Icon name="heart" size={21} fill={tab === 'fav' ? 'currentColor' : 'none'} />
+          {likes.length > 0 && tab !== 'fav' && <span className="absolute top-1.5 end-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#F5C518] text-[#0b0b0f] text-[10px] font-black leading-4 text-center tabular-nums" aria-hidden>{likes.length > 99 ? '99+' : likes.length}</span>}
+        </button>
         <button type="button" onClick={openSearch} aria-label={t('بحث', 'Search')} className="w-11 h-11 rounded-full flex items-center justify-center text-white/85 hover:bg-white/10"><Icon name="search" size={21} /></button>
         <button type="button" onClick={openSettings} aria-label={t('الإعدادات', 'Settings')} className="relative w-11 h-11 rounded-full flex items-center justify-center text-white/85 hover:bg-white/10">
           <Icon name="settings" size={21} />{updateReady && <span className="absolute top-2 end-2 w-2.5 h-2.5 rounded-full bg-[#F5C518]" aria-hidden />}
@@ -1062,7 +1067,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
               <button key={String(tb.key)} ref={n => { if (n) tabRefs.current.set(String(tb.key), n); }} type="button" role="tab" aria-selected={on} aria-controls="zaeer-tabpanel"
                 onClick={() => chooseTab(tb.key)}
                 className={`shrink-0 h-11 px-4 rounded-full text-sm font-bold whitespace-nowrap max-w-[12rem] truncate inline-flex items-center gap-1.5 transition ${on ? 'bg-[#F5C518] text-[#0b0b0f]' : 'bg-white/[0.08] text-white/85'}`}>
-                {tb.icon && <Icon name={tb.icon} size={16} fill={tb.icon === 'heart' && on ? 'currentColor' : 'none'} />}{tb.label}
+                {tb.icon && <Icon name={tb.icon} size={16}  />}{tb.label}
               </button>
             );
           })}

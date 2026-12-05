@@ -1332,7 +1332,9 @@ Books are protected from download at two levels:
     for an update instead.
   - **Videos («فيديوهات» tab)**: published `video` items, one chip per video category, played
     in a full-screen layer (`VideoLayer`) that pauses the audio and auto-plays the next video
-    of the category. Online only — videos are not saved for offline.
+    of the category. Online only — videos are not saved for offline. A video shares with the SAME link as a
+    track (`/zaeer?play=<id>`): the app opens it in the video player, and the preview route
+    gives it زئير's card (`from=zaeer` accepts audio and video).
   - Review fixes (2026-12-05), keep them: `popLayer` counts backs in flight (`pendingBack`) —
     a quick double tap on «رجوع» used to leave the app; a press-and-hold on a row only ARMS a
     drag, which starts on movement — lifted without moving it is a tap and plays (children

@@ -48,7 +48,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
   // A زئير share link (/zaeer?play=<id>, marked `from=zaeer` by the middleware) keeps its own
   // address: Facebook opens og:url, and a /media URL there sent the listener out of the app.
-  const zaeer = req.nextUrl.searchParams.get('from') === 'zaeer' && kind === 'audio';
+  const zaeer = req.nextUrl.searchParams.get('from') === 'zaeer' && (kind === 'audio' || kind === 'video');
   const site = SITE_URL.replace(/\/+$/, '');
   const pageUrl = zaeer ? `${site}/zaeer?play=${item.id}` : `${site}${kind === 'reel' ? `/media/reels/${item.id}` : `/media/${item.id}`}`;
   const title = zaeer ? `${item.title} — زئير` : item.title;

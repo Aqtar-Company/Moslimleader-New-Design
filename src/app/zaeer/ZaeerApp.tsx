@@ -241,6 +241,9 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       setQueue(q.length ? q : queueFor(opened));
       setCurrentId(s.id); resumeAt.current = s.t ?? 0;
     }
+    // A shared VIDEO (the same /zaeer?play=<id> link) opens in the video player, over Home.
+    const sharedVideo = shared ? videos.find(v => v.id === shared) : undefined;
+    if (sharedVideo) { setTab('video'); setVideo({ id: sharedVideo.id, list: videoListFor(sharedVideo) }); pushLayer(() => setVideo(null)); }
     // A shared track opens on its category; otherwise the app opens on «الرئيسية».
     if (shared && opened) setTab(opened.categoryId && baseShelves.some(sh => sh.cat.id === opened!.categoryId) ? opened.categoryId : 'misc');
     // The poster link (/zaeer/install). Installed already: check for an update instead.
@@ -564,7 +567,8 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     // No /en: the installed app's scope is /zaeer, and the language rides on the cookie.
     const url = `${location.origin}/zaeer?play=${it.id}`;
     if (navigator.share) {
-      try { await navigator.share({ title: name(it), text: `${name(it)} — ${t('على زئير', 'on Zaeer')}`, url }); return; }
+      const verb = it.kind === 'video' ? t('شاهد', 'Watch') : t('اسمع', 'Listen to');
+      try { await navigator.share({ title: name(it), text: `${verb} «${name(it)}» ${t('على زئير', 'on Zaeer')}`, url }); return; }
       catch (e) { if ((e as Error)?.name === 'AbortError') return; }
     }
     flash(await copyText(url) ? t('تم نسخ الرابط', 'Link copied') : url);
@@ -1278,7 +1282,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       {/* video */}
       {video && videoById.get(video.id) && (
         <VideoLayer item={videoById.get(video.id)!} list={video.list.map(id => videoById.get(id)).filter((x): x is Item => !!x)}
-          onPick={v => setVideo({ id: v.id, list: video.list })} onClose={popLayer} t={t} name={name} isEn={isEn} />
+          onPick={v => setVideo({ id: v.id, list: video.list })} onClose={popLayer} onShare={v => void share(v)} t={t} name={name} isEn={isEn} />
       )}
 
       {/* settings */}
@@ -1361,8 +1365,8 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
 
 // ── the video player ──────────────────────────────────────────────────────────────
 
-function VideoLayer({ item, list, onPick, onClose, t, name, isEn }: {
-  item: Item; list: Item[]; onPick: (v: Item) => void; onClose: () => void;
+function VideoLayer({ item, list, onPick, onClose, onShare, t, name, isEn }: {
+  item: Item; list: Item[]; onPick: (v: Item) => void; onClose: () => void; onShare: (v: Item) => void;
   t: (ar: string, en: string) => string; name: (i: Item) => string; isEn: boolean;
 }) {
   const at = list.findIndex(v => v.id === item.id);
@@ -1380,6 +1384,7 @@ function VideoLayer({ item, list, onPick, onClose, t, name, isEn }: {
       <div className="flex items-center gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] pb-1">
         <button type="button" onClick={onClose} aria-label={t('رجوع', 'Back')} className="w-11 h-11 flex items-center justify-center text-white/85"><Icon name="back" size={22} /></button>
         <p className="flex-1 min-w-0 text-sm font-bold truncate">{item.category ? (isEn && item.category.nameEn ? item.category.nameEn : item.category.name) : t('فيديوهات', 'Videos')}</p>
+        <button type="button" onClick={() => onShare(item)} aria-label={t('مشاركة', 'Share')} className="w-11 h-11 flex items-center justify-center text-white/85"><Icon name="share" size={22} /></button>
       </div>
       <div className="flex-1 overflow-y-auto pb-[max(16px,env(safe-area-inset-bottom))]">
         <div className="max-w-3xl mx-auto">
@@ -1388,7 +1393,10 @@ function VideoLayer({ item, list, onPick, onClose, t, name, isEn }: {
             onPlay={onPlay} onEnded={() => { if (next) onPick(next); }}
             className="w-full aspect-video bg-black" />
           <div className="px-4 pt-3">
-            <h2 className="text-lg font-black leading-snug">{name(item)}</h2>
+            <div className="flex items-start gap-2">
+              <h2 className="flex-1 min-w-0 text-lg font-black leading-snug">{name(item)}</h2>
+              <button type="button" onClick={() => onShare(item)} className="shrink-0 h-11 px-4 rounded-full bg-white/10 text-sm font-bold inline-flex items-center gap-2"><Icon name="share" size={17} />{t('مشاركة', 'Share')}</button>
+            </div>
             {desc && <p className="text-[13px] text-white/60 mt-1 leading-relaxed line-clamp-3">{desc}</p>}
           </div>
           {list.length > 1 && (

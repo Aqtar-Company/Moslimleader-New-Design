@@ -19,6 +19,15 @@ const STATIC = 'zaeer-static-v1';
 const IMG = 'zaeer-img-v1';
 const AUDIO = 'zaeer-audio-v1';
 const KEEP = [SHELL, STATIC, IMG, AUDIO];
+// Every deploy brings new hashed chunks and every cover is a new URL: without a cap these
+// two caches grow for ever. Keys come back in insertion order, so the oldest go first.
+const CAP = { [STATIC]: 250, [IMG]: 300 };
+async function trim(name) {
+  const max = CAP[name]; if (!max) return;
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+}
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -67,14 +76,14 @@ async function cacheFirst(name, req) {
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok && !res.redirected) cache.put(req, res.clone()).catch(() => {});
+  if (res.ok && !res.redirected) cache.put(req, res.clone()).then(() => trim(name)).catch(() => {});
   return res;
 }
 
 async function staleWhileRevalidate(name, req) {
   const cache = await caches.open(name);
   const hit = await cache.match(req);
-  const net = fetch(req).then(res => { if (res.ok && !res.redirected) cache.put(req, res.clone()).catch(() => {}); return res; });
+  const net = fetch(req).then(res => { if (res.ok && !res.redirected) cache.put(req, res.clone()).then(() => trim(name)).catch(() => {}); return res; });
   if (hit) { net.catch(() => {}); return hit; }
   return net;
 }

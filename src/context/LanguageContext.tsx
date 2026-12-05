@@ -620,7 +620,9 @@ type TranslationKey = keyof typeof translations.ar;
 
 interface LangContextType {
   lang: Lang;
-  toggleLang: () => void;
+  /** `refresh: false` keeps the page as it is (a client-only app such as زئير must not be
+   *  re-rendered from the server mid-playback). */
+  toggleLang: (opts?: { refresh?: boolean } | React.SyntheticEvent) => void;
   t: (key: TranslationKey) => string;
   isRtl: boolean;
 }
@@ -690,7 +692,7 @@ export function LanguageProvider({ children, initialLang = 'ar' }: { children: R
       .catch(() => { /* stay as rendered */ });
   }, []);
 
-  const toggleLang = () => {
+  const toggleLang = (opts?: { refresh?: boolean } | React.SyntheticEvent) => {
     const next: Lang = lang === 'ar' ? 'en' : 'ar';
     rememberLang(next);
     // Leaving the English address for Arabic: go to the Arabic URL, or the /en path would
@@ -704,7 +706,8 @@ export function LanguageProvider({ children, initialLang = 'ar' }: { children: R
     applyToDocument(next);
     // Pages rendered on the server (the privacy policy, metadata) read the cookie: ask for
     // them again in the new language.
-    router.refresh();
+    // (Used as an onClick, `opts` is the click event — only an explicit `false` skips it.)
+    if (!(opts && 'refresh' in opts && opts.refresh === false)) router.refresh();
   };
   const t = (key: TranslationKey): string => translations[lang][key] ?? key;
   const isRtl = lang === 'ar';

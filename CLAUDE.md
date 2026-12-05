@@ -1333,6 +1333,15 @@ Books are protected from download at two levels:
   - **Videos («فيديوهات» tab)**: published `video` items, one chip per video category, played
     in a full-screen layer (`VideoLayer`) that pauses the audio and auto-plays the next video
     of the category. Online only — videos are not saved for offline.
+  - Review fixes (2026-12-05), keep them: `popLayer` counts backs in flight (`pendingBack`) —
+    a quick double tap on «رجوع» used to leave the app; a press-and-hold on a row only ARMS a
+    drag, which starts on movement — lifted without moving it is a tap and plays (children
+    tap slowly); a shuffle is built around `anchor` (the track it started from), not the
+    current track; while a video is open the Media Session handlers are removed and its
+    metadata is the video's; the mini player sits above search and settings (`z-[27]`);
+    `toggleLang({ refresh: false })` — a `router.refresh()` remounted the app and stopped
+    the audio; the install offer appears only with Chrome's prompt or on iOS; tab order is
+    Home → categories → المفضلة → فيديوهات; counts use `countAr()` (مادتان / ٣ مواد).
   - Audio rows are `type = 'mp3'` in the DB (`KIND_TO_TYPE`), NOT `'audio'` — the stream
     route filtered on `'audio'` at first and would have saved nothing offline.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds

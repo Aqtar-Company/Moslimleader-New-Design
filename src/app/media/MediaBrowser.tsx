@@ -262,6 +262,19 @@ export default function MediaBrowser({ items, categories, heroUrl: heroImage, pr
               </div>
             </div>
 
+            {/* The audio shelf's way into زئير — the same recordings as an installable app. */}
+            {kind === 'audio' && !q && (
+              <a href={isEn ? '/en/zaeer' : '/zaeer'} className="group mb-5 flex items-center gap-3 p-3 rounded-2xl bg-[#0b0b0f] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C518]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/zaeer/icon-192.png" alt="" width={48} height={48} className="w-12 h-12 rounded-xl shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-black text-sm">{t('اسمعها على زئير', 'Listen on Zaeer')} <span className="text-[#F5C518] text-[10px] tracking-widest" aria-hidden>ZAEER</span></span>
+                  <span className="block text-xs text-white/60 leading-snug">{t('تطبيق صوتيات مسلم ليدر — ثبّته على موبايلك، ويكمّل التشغيل والشاشة مقفولة', "Moslim Leader's audio app — install it; it keeps playing with the screen locked")}</span>
+                </span>
+                <span className="shrink-0 h-9 px-4 rounded-full bg-[#F5C518] text-[#0b0b0f] text-xs font-black inline-flex items-center gap-1.5"><Icon name="download" size={15} />{t('افتح', 'Open')}</span>
+              </a>
+            )}
+
             {shelfPromo && !q && (
               <PromoCard
                 promo={shelfPromo}

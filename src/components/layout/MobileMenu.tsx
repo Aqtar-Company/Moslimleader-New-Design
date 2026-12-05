@@ -42,6 +42,7 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
     { href: '/tareeq',     label: isRtl ? 'طريق'           : 'Tareeq',     icon: 'badge' as IconName, logoImg: '/Tareeq-small.png' },
     { href: '/library',    label: isRtl ? 'المكتبة الرقمية' : 'Library',    icon: 'book' as IconName },
     { href: '/media',      label: isRtl ? 'الوسائط المجانية' : 'Free Media', icon: 'video' as IconName },
+    { href: '/zaeer', label: isRtl ? 'زئير — تطبيق الصوتيات' : 'Zaeer — audio app', icon: 'audio' as IconName, logoImg: '/zaeer/icon-48.png' },
     { href: '/logo',       label: isRtl ? 'شعار للطباعة'   : 'Logo for printing', icon: 'download' as IconName },
     ...(user ? [{ href: '/membership', label: isRtl ? 'عضوية الأسرة' : 'Family Membership', icon: 'badge' as IconName,
       badge: memberStatus === 'ACTIVE'
@@ -99,7 +100,7 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
                 }`}
               >
                 {'logoImg' in link && link.logoImg
-                  ? <img src={link.logoImg as string} alt="" className="w-6 h-6" />
+                  ? <img src={link.logoImg as string} alt="" className="w-6 h-6 rounded-md" />
                   : <Icon name={link.icon} size={22} className="text-gray-500" />}
                 <span className="flex-1">{link.label}</span>
                 {'badge' in link && link.badge && (

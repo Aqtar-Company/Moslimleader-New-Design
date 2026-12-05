@@ -1,7 +1,7 @@
 {
   "id": "/zaeer",
-  "name": "زئير — صوتيات مسلم ليدر",
-  "short_name": "زئير",
+  "name": "ZAEER زئير — Moslim Leader audio",
+  "short_name": "ZAEER زئير",
   "description": "قصص وأناشيد وصوتيات مسلم ليدر — استمع في أي وقت.",
   "start_url": "/zaeer?source=app",
   "scope": "/zaeer",

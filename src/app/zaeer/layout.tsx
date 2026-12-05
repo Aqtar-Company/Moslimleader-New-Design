@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from 'next';
 export const viewport: Viewport = { themeColor: '#0b0b0f' };
 
 export const metadata: Metadata = {
-  title: 'زئير — صوتيات مسلم ليدر',
+  title: 'ZAEER زئير — صوتيات مسلم ليدر',
   description: 'قصص وأناشيد وصوتيات مسلم ليدر للأطفال والأسرة — استمع مجاناً، وثبّته تطبيقاً على موبايلك.',
   manifest: '/zaeer.webmanifest',
   icons: {
@@ -14,9 +14,9 @@ export const metadata: Metadata = {
     ],
     apple: '/zaeer/apple-touch-icon.png',
   },
-  appleWebApp: { capable: true, title: 'زئير', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'ZAEER زئير', statusBarStyle: 'black-translucent' },
   openGraph: {
-    title: 'زئير — صوتيات مسلم ليدر',
+    title: 'ZAEER زئير — صوتيات مسلم ليدر',
     description: 'قصص وأناشيد وصوتيات للأطفال والأسرة — مجاناً.',
     url: '/zaeer',
     type: 'website',

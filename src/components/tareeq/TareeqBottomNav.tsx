@@ -342,6 +342,26 @@ function ProfileSheet({ onClose, onCreateClick, userId, userName, avatarUrl }: P
             </svg>
           </Link>
 
+          {/* زئير — مسلم ليدر's audio app (a separate installable app at /zaeer). */}
+          <a
+            href="/zaeer"
+            onClick={onClose}
+            className="flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all active:scale-[0.98]"
+            style={{ background: '#0b0b0f', border: '1px solid var(--tr-gold-dim)', textDecoration: 'none' }}
+          >
+            <img src="/zaeer/icon-192.png" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold leading-tight flex items-center gap-2" style={{ color: '#fff' }}>
+                {isRtl ? 'زئير — صوت الأسد' : 'Zaeer — audio app'}
+                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full" style={{ background: 'var(--tr-gold)', color: '#0a0d06' }}>{isRtl ? 'جديد' : 'NEW'}</span>
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,.6)' }}>{isRtl ? 'أغاني وقصص مسلم ليدر — ثبّته على موبايلك' : "Moslim Leader's songs and stories — install it"}</p>
+            </div>
+            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" style={{ color: 'var(--tr-gold)' }}>
+              <path strokeLinecap="round" strokeLinejoin="round" d={isRtl ? 'M15.75 19.5L8.25 12l7.5-7.5' : 'M8.25 4.5l7.5 7.5-7.5 7.5'} />
+            </svg>
+          </a>
+
           {/* Section: Account */}
           <p className="text-[10px] font-bold px-1 pt-1" style={{ color: 'var(--tr-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
             {isRtl ? 'الحساب' : 'Account'}

@@ -1296,6 +1296,23 @@ Books are protected from download at two levels:
   - `?play=` is removed from the address after it is read. The share card for
     `/zaeer?play=` says زئير and links back to /zaeer (`from=zaeer` on the preview route).
   - The waveform seeks on RELEASE, not per pointermove. Search is Arabic-normalised (`norm()`).
+  - **One tab per category, listed vertically — no «الكل», no mixed shelves (the owner's
+    rule, 2026-12-05).** «المفضلة» (hearts) is the only mixed list; items with no category sit
+    in «منوعات». A track ALWAYS queues its own category (`queueFor`) — from search and «استمعت
+    مؤخراً» too — so «التالي» from the car's Bluetooth button (MediaSession `nexttrack`) is the
+    next track of that category, wrapping to its first at the end. Auto-advance at the end
+    of a track still respects repeat off/all.
+  - **Offline is automatic.** After 8 s of play the WHOLE file is fetched through
+    `/api/media/<id>/stream` (public, published audio only, same-origin because R2 has no
+    CORS) into Cache `zaeer-audio-v1`; `public/zaeer-sw.js` answers that URL from the cache,
+    slicing Range requests itself. The page plays the saved copy only when the worker
+    controls it (`swReady()`); the choice is made when the TRACK changes, never mid-play.
+    Cap 500 MB, least recently played evicted first, favourites never. `zaeer-dl` holds
+    sizes/last-played; `zaeer-wifi-only` skips saving on cellular. Offline, unsaved rows are
+    dimmed and «التالي» skips them. The worker also caches `/_next/static` (cache-first) and
+    covers, so the installed app opens with no signal.
+  - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
+    either spelling. `/zaeer?install=1` opens the install sheet — use it as the download link.
 - **`wkhtmltopdf` blocks external HTTP** — never use `<img src="https://...">` in invoice HTML. Always embed images as `data:image/png;base64,...` read from `public/` at generation time.
 
 ## Bugs Fixed (Reference)

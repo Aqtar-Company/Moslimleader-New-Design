@@ -41,12 +41,17 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // Not ours to describe — send the crawler to the real page, marked so the middleware
     // does not rewrite it straight back here.
     const back = new URL(req.nextUrl.pathname.replace('/media/preview/', '/media/') + req.nextUrl.search, SITE_URL);
+    back.searchParams.delete('from');
     back.searchParams.set('_np', '1');
     return NextResponse.redirect(back, 302);
   }
 
-  const pageUrl = `${SITE_URL.replace(/\/+$/, '')}${kind === 'reel' ? `/media/reels/${item.id}` : `/media/${item.id}`}`;
-  const title = item.title;
+  // A زئير share link (/zaeer?play=<id>, marked `from=zaeer` by the middleware) keeps its own
+  // address: Facebook opens og:url, and a /media URL there sent the listener out of the app.
+  const zaeer = req.nextUrl.searchParams.get('from') === 'zaeer' && kind === 'audio';
+  const site = SITE_URL.replace(/\/+$/, '');
+  const pageUrl = zaeer ? `${site}/zaeer?play=${item.id}` : `${site}${kind === 'reel' ? `/media/reels/${item.id}` : `/media/${item.id}`}`;
+  const title = zaeer ? `${item.title} — زئير` : item.title;
   const description = cut(item.description || `${KIND_LABEL[kind].one} مجاني من مسلم ليدر${item.category ? ` — ${item.category.name}` : ''}`, 160);
   // The cover is a JPEG by construction (compressCover / drawingThumb), which every scraper
   // accepts. Without one, the site's logo rather than nothing.
@@ -60,10 +65,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>${esc(title)} — وسائط مسلم ليدر</title>
+<title>${esc(title)}${zaeer ? '' : ' — وسائط مسلم ليدر'}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(pageUrl)}">
-<meta property="og:site_name" content="مسلم ليدر">
+<meta property="og:site_name" content="${zaeer ? 'زئير — مسلم ليدر' : 'مسلم ليدر'}">
 <meta property="og:type" content="${ogType}">
 <meta property="og:url" content="${esc(pageUrl)}">
 <meta property="og:title" content="${esc(title)}">

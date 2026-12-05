@@ -1,4 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+
+/** The installed app opens dark from the first frame — not the shop's yellow. */
+export const viewport: Viewport = { themeColor: '#0b0b0f' };
 
 export const metadata: Metadata = {
   title: 'زئير — صوتيات مسلم ليدر',

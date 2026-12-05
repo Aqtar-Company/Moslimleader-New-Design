@@ -17,6 +17,13 @@ export async function PUT(req: NextRequest) {
   if (!ids.length || ids.length > 1000 || new Set(ids).size !== ids.length) {
     return NextResponse.json({ error: 'ترتيب غير صالح' }, { status: 400 });
   }
+  const rows = await prisma.freeMedia.findMany({ where: { id: { in: ids } }, select: { id: true, categoryId: true } });
+  if (rows.length !== ids.length) {
+    return NextResponse.json({ error: 'بعض العناصر لم تعد موجودة — حدّث الصفحة ثم رتّب من جديد' }, { status: 409 });
+  }
+  if (new Set(rows.map(r => r.categoryId)).size !== 1 || rows[0].categoryId == null) {
+    return NextResponse.json({ error: 'الترتيب يكون داخل تصنيف واحد' }, { status: 400 });
+  }
   try {
     await prisma.$transaction(ids.map((id, i) => prisma.freeMedia.update({ where: { id }, data: { sortOrder: i + 1 } })));
     return NextResponse.json({ ok: true });

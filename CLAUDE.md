@@ -1275,9 +1275,27 @@ Books are protected from download at two levels:
   Manifest `public/zaeer.webmanifest` (scope `/zaeer`), icons in `public/zaeer/` (made from
   the owner's icon: black corners flood-filled; maskable has 10% padding), service worker
   `public/zaeer-sw.js` — answers ONLY a failed navigation to /zaeer with the cached shell,
-  never RSC/audio/API. Header, Footer, Ameen and WhatsApp hide on /zaeer; the page sets
-  `theme-color` to #0b0b0f while open. Install button: `beforeinstallprompt` on Android,
-  Safari instructions on iPhone. Plays count through the same `/api/media/[id]/view`.
+  never RSC/audio/API. Header, Footer, Ameen and WhatsApp hide on /zaeer. Install button:
+  `beforeinstallprompt` on Android, Safari instructions on iPhone. Plays count through the
+  same `/api/media/[id]/view`. Rules learnt in review (2026-12-05):
+  - **theme-color comes from `viewport` exports only** — root `layout.tsx` (`#F5C518`) and
+    `zaeer/layout.tsx` (`#0b0b0f`). A hard-coded `<meta name="theme-color">` in the root head
+    duplicated the tag and the installed app launched with a yellow bar.
+  - **The current second is never state of `ZaeerApp`.** The seek bar, times, mini progress
+    and the next-track preloader are children reading the `<audio>` element
+    (`useAudioClock`); as state, every `timeupdate` re-rendered every shelf.
+  - **Saving the place uses `resumeAt.current || currentTime`** — until metadata arrives the
+    element reads 0, and saving that erased the position on every launch. The source effect
+    applies `resumeAt` at once when `readyState >= 1` (a cached file is known before effects run).
+  - Long tracks (≥ 2 min) keep a position each in `zaeer-pos` → «أكمل الاستماع» on Home and
+    resume on play; finishing clears it. `zaeer-sleep` remembers the last timer.
+  - **Android back closes the top layer** (full player, a sheet, a playlist): each pushes a
+    history entry (`pushLayer`), close buttons call `history.back()`, `popstate` closes it.
+    The state pushed is `{...history.state}` so Next's `__NA` survives — without it Next
+    reloads the page on popstate.
+  - `?play=` is removed from the address after it is read. The share card for
+    `/zaeer?play=` says زئير and links back to /zaeer (`from=zaeer` on the preview route).
+  - The waveform seeks on RELEASE, not per pointermove. Search is Arabic-normalised (`norm()`).
 - **`wkhtmltopdf` blocks external HTTP** — never use `<img src="https://...">` in invoice HTML. Always embed images as `data:image/png;base64,...` read from `public/` at generation time.
 
 ## Bugs Fixed (Reference)

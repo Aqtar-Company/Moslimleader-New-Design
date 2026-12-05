@@ -47,11 +47,12 @@ const BASE_METADATA: Metadata = {
     shortcut: '/favicon.ico',
   },
   manifest: '/site.webmanifest',
+  // theme-color lives in `viewport` (one tag, overridable per segment — /zaeer is dark);
+  // the status-bar style in `appleWebApp`. Both used to ALSO be hard-coded in <head>, which
+  // printed each twice, and the first copy won over any page that wanted another.
+  appleWebApp: { capable: true, statusBarStyle: 'default' },
   other: {
-    'theme-color': '#F5C518',
     'msapplication-TileColor': '#F5C518',
-    'apple-mobile-web-app-capable': 'yes',
-    'apple-mobile-web-app-status-bar-style': 'default',
   },
 };
 
@@ -89,6 +90,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
+  themeColor: '#F5C518',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -96,11 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <head>
-        <meta name="theme-color" content="#F5C518" />
-        <meta name="msapplication-TileColor" content="#F5C518" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700;900&family=Noto+Sans+Arabic:wght@400;600;700;900&display=swap" rel="stylesheet" />

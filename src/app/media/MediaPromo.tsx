@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { PublicPromo } from '@/lib/free-media-query';
-import { formatDuration } from '@/lib/free-media-shared';
+import { formatDuration, mediaThumbUrl } from '@/lib/free-media-shared';
 import Icon from '@/components/media/Icon';
 
 /**
@@ -34,7 +34,7 @@ export function PromoCard({ promo, isEn, label, onOpen }: { promo: PublicPromo; 
     >
       {promo.coverUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={promo.coverUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition group-hover:scale-[1.02]" />
+        <img src={mediaThumbUrl(promo.coverUrl, 640) ?? promo.coverUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition group-hover:scale-[1.02]" />
       )}
       <span className="absolute inset-0 bg-gradient-to-t from-[#1a1a2e]/90 via-[#1a1a2e]/30 to-transparent" aria-hidden />
       <span className="absolute inset-0 flex items-center justify-center" aria-hidden>

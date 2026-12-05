@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLang } from '@/context/LanguageContext';
-import { MEDIA_KINDS, KIND_LABEL, isMediaKind, type MediaKind } from '@/lib/free-media-shared';
+import { MEDIA_KINDS, KIND_LABEL, isMediaKind, mediaThumbUrl, type MediaKind } from '@/lib/free-media-shared';
 import { CONTENT_LANGUAGES } from '@/lib/content-languages.mjs';
 import type { PublicMediaCategory, PublicMediaItem, PublicPromo } from '@/lib/free-media-query';
 import { PromoButton, PromoCard, PromoPlayer } from './MediaPromo';
@@ -22,7 +22,7 @@ type Promos = { page: PublicPromo | null; categories: Record<string, PublicPromo
 
 export default function MediaBrowser({ items, categories, heroUrl: heroImage, promos = { page: null, categories: {} } }: { items: PublicMediaItem[]; categories: PublicMediaCategory[]; heroUrl: string | null; promos?: Promos }) {
   // With no hero picture, the page promo's cover fills the band instead.
-  const heroUrl = heroImage ?? promos.page?.coverUrl ?? null;
+  const heroUrl = heroImage ?? mediaThumbUrl(promos.page?.coverUrl, 640);
   const [promoOpen, setPromoOpen] = useState<PublicPromo | null>(null);
   const { lang } = useLang();
   const isEn = lang === 'en';

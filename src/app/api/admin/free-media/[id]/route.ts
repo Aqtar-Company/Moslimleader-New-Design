@@ -20,6 +20,13 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     const parsed = await parseMediaItem(await req.json().catch(() => ({})));
     if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
+    // Moving an item INTO an arranged shelf (any sortOrder > 0) puts it at the END, like a
+    // new upload — with its old 0 it would sort first and replace the shelf's chosen default.
+    if (parsed.data.categoryId && parsed.data.categoryId !== existing.categoryId && parsed.data.sortOrder <= 0) {
+      const top = await prisma.freeMedia.aggregate({ where: { categoryId: parsed.data.categoryId }, _max: { sortOrder: true } });
+      const max = top._max.sortOrder ?? 0;
+      if (max > 0) parsed.data.sortOrder = max + 1;
+    }
     const updated = await prisma.freeMedia.update({ where: { id }, data: parsed.data });
     const item = await publishSideEffects(updated, { postToTareeq: parsed.raw.postToTareeq === true });
 

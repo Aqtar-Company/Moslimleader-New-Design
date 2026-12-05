@@ -58,7 +58,7 @@ export async function middleware(req: NextRequest) {
     url.pathname = pathname.slice(3) || '/';
     const enMedia = !req.nextUrl.searchParams.has('_np') && UNFURL_BOT.test(req.headers.get('user-agent') ?? '')
       ? mediaPreviewId(url.pathname, req.nextUrl.searchParams) : null;
-    if (enMedia) { url.pathname = `/media/preview/${enMedia}`; return NextResponse.rewrite(url); }
+    if (enMedia) { url.pathname = `/media/preview/${enMedia}`; if (url.searchParams.has('play') && pathname.includes('/zaeer')) url.searchParams.set('from', 'zaeer'); return NextResponse.rewrite(url); }
     const h = new Headers(req.headers);
     h.set('x-ml-lang', 'en');
     h.set('x-ml-en-url', '1');
@@ -97,6 +97,8 @@ export async function middleware(req: NextRequest) {
     if (mm && UNFURL_BOT.test(req.headers.get('user-agent') ?? '')) {
       const url = req.nextUrl.clone();
       url.pathname = `/media/preview/${mm}`;
+      // A زئير link keeps زئير as its card's address (og:url), so Facebook opens the app.
+      if (pathname === '/zaeer') url.searchParams.set('from', 'zaeer');
       return NextResponse.rewrite(url);
     }
   }

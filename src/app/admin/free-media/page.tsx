@@ -86,6 +86,9 @@ export default function FreeMediaAdminPage() {
   const [dragId, setDragId] = useState<number | null>(null);
   const [dropId, setDropId] = useState<number | null>(null);
   const [promos, setPromos] = useState<{ page: number | null; categories: Record<string, number> }>({ page: null, categories: {} });
+  // A save REPLACES the whole setting, so nothing may be saved until it has been read —
+  // a failed read followed by one pick used to erase every other promo.
+  const [promosLoaded, setPromosLoaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
   const bulkRef = useRef<HTMLInputElement>(null);
@@ -99,10 +102,13 @@ export default function FreeMediaAdminPage() {
   useEffect(() => { void load(); }, []);
   useEffect(() => {
     fetch('/api/admin/free-media/promos', { signal: AbortSignal.timeout(15_000) })
-      .then(r => (r.ok ? r.json() : null)).then(d => { if (d) setPromos({ page: d.page ?? null, categories: d.categories ?? {} }); }).catch(() => {});
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(d => { setPromos({ page: d.page ?? null, categories: d.categories ?? {} }); setPromosLoaded(true); })
+      .catch(() => setError('تعذّر تحميل إعدادات البرومو — حدّث الصفحة قبل تغييرها'));
   }, []);
 
   async function savePromos(next: typeof promos) {
+    if (!promosLoaded) { setError('إعدادات البرومو لم تُحمَّل بعد — حدّث الصفحة'); return; }
     const prev = promos;
     setPromos(next);
     const res = await fetch('/api/admin/free-media/promos', {
@@ -147,7 +153,12 @@ export default function FreeMediaAdminPage() {
     const res = await fetch('/api/admin/free-media/order', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }),
     }).catch(() => null);
-    if (!res?.ok) { setItems(prev); setError('تعذّر حفظ الترتيب'); return; }
+    if (!res?.ok) {
+      setItems(prev);
+      const d = res ? await json<object>(res) : { error: undefined };
+      setError(d.error || 'تعذّر حفظ الترتيب');
+      return;
+    }
     setSuccess('تم حفظ الترتيب');
   }
   function moveInShelf(id: number, to: number) {
@@ -505,6 +516,7 @@ export default function FreeMediaAdminPage() {
 
       <MediaHeroAdmin
         videos={promoVideos}
+        disabled={!promosLoaded}
         promoId={promos.page}
         onPromo={id => void savePromos({ ...promos, page: id })}
       />
@@ -754,6 +766,7 @@ export default function FreeMediaAdminPage() {
               فيديو البرومو لهذا التصنيف:
               <select
                 value={promos.categories[String(filterCat)] ?? ''}
+                disabled={!promosLoaded}
                 onChange={e => setCategoryPromo(filterCat as number, e.target.value ? Number(e.target.value) : null)}
                 className="border rounded-lg px-2 py-1.5 text-sm bg-white max-w-full"
               >

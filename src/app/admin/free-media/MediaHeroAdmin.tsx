@@ -10,7 +10,8 @@ import Icon from '@/components/media/Icon';
  * Size: 1920×640 (3:1). The band is wide and short on a computer and nearly square on a
  * phone, so a phone shows only the MIDDLE of the picture — whatever matters belongs there.
  */
-export default function MediaHeroAdmin({ videos, promoId, onPromo }: {
+export default function MediaHeroAdmin({ videos, promoId, onPromo, disabled = false }: {
+  disabled?: boolean;
   videos: { id: number; title: string; isPublished: boolean }[];
   promoId: number | null;
   onPromo: (id: number | null) => void;
@@ -80,7 +81,7 @@ export default function MediaHeroAdmin({ videos, promoId, onPromo }: {
       <label className="flex flex-wrap items-center gap-2 text-sm mb-3">
         <Icon name="play" size={16} className="text-gray-500" />
         <span className="font-bold text-gray-700">فيديو البرومو في الهيرو:</span>
-        <select value={promoId ?? ''} onChange={e => onPromo(e.target.value ? Number(e.target.value) : null)} className="border rounded-lg px-2 py-1.5 text-sm max-w-full">
+        <select value={promoId ?? ''} disabled={disabled} onChange={e => onPromo(e.target.value ? Number(e.target.value) : null)} className="border rounded-lg px-2 py-1.5 text-sm max-w-full">
           <option value="">— بدون —</option>
           {videos.map(v => <option key={v.id} value={v.id}>{v.title}{v.isPublished ? '' : ' (مخفي)'}</option>)}
         </select>

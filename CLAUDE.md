@@ -1312,7 +1312,8 @@ Books are protected from download at two levels:
     dimmed and «التالي» skips them. The worker also caches `/_next/static` (cache-first) and
     covers, so the installed app opens with no signal.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
-    either spelling. `/zaeer?install=1` opens the install sheet — use it as the download link.
+    either spelling. `/zaeer?install=1` opens the install sheet; the clean download link for posters is
+    `/zaeer/install` (a redirect in next.config.mjs).
 - **`wkhtmltopdf` blocks external HTTP** — never use `<img src="https://...">` in invoice HTML. Always embed images as `data:image/png;base64,...` read from `public/` at generation time.
 
 ## Bugs Fixed (Reference)

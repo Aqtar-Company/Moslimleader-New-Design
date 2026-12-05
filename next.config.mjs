@@ -41,6 +41,10 @@ const nextConfig = {
       { source: '/terka/:path*', destination: '/moro/:path*', permanent: true },
       // The partnership deck is a real page now, inside the site's header and footer.
       { source: '/strategic-vision.html', destination: '/partnership', permanent: true },
+      // زئير's download link, as printed on posters: opens the app on its install sheet. The
+      // app drops `?install=1` from the address as soon as it has read it.
+      { source: '/zaeer/install', destination: '/zaeer?install=1', permanent: false },
+      { source: '/en/zaeer/install', destination: '/en/zaeer?install=1', permanent: false },
     ];
   },
   async rewrites() {

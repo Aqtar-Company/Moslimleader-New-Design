@@ -62,9 +62,18 @@ const isLight = (hex: string) => {
 type Style = 'ribbon' | 'badge';
 type Frame = { zoom: number; x: number; y: number }; // x/y: the photo's centre offset, in output px
 
-/** Always bottom centre (canvas angles run clockwise from the right, y points down), so the
- *  frame and its two words sit symmetrically under the face. */
-const BADGE_ANGLE = Math.PI / 2;
+/**
+ * Where the badge sits on the circle's edge (canvas angles run clockwise from the right, y
+ * points down). Bottom centre is the default — the frame and its two words sit symmetrically
+ * under the face; bottom-right and bottom-left are the 45° "verified mark" spots the badge
+ * used to have, offered for faces that sit low in the picture.
+ */
+type Position = 'center' | 'right' | 'left';
+const POSITION_ANGLE: Record<Position, number> = {
+  center: Math.PI / 2,
+  right: Math.PI / 4,
+  left: (3 * Math.PI) / 4,
+};
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -113,10 +122,9 @@ function drawSeal(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, 
  * Style «الشارة»: the badge alone, on its own colour. No words — at the size a profile
  * picture is seen, only a shape reads.
  */
-function drawBadge(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, color: string) {
+function drawBadge(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, color: string, a: number) {
   const d = S * BADGE;
   const dist = S / 2 - d / 2 - S * 0.03;
-  const a = BADGE_ANGLE;
   drawSeal(ctx, logo, S / 2 + dist * Math.cos(a), S / 2 + dist * Math.sin(a), d, color);
 }
 
@@ -173,8 +181,7 @@ function drawArcWord(ctx: CanvasRenderingContext2D, word: string, at: number, ra
  * know from other networks. The badge sits in its middle; «MOSLIM» on one side of it and
  * «LEADER» on the other, curved along the band, in reading order.
  */
-function drawRibbon(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, color: string) {
-  const a = BADGE_ANGLE;
+function drawRibbon(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, color: string, a: number) {
   const outer = S / 2;
   const band = S * RIBBON_BAND;
   const inner = outer - band;
@@ -255,6 +262,7 @@ export default function BadgeStudio({ signedIn, shareUrl, rewardPoints }: {
   const [frame, setFrame] = useState<Frame>({ zoom: 1, x: 0, y: 0 });
   const [color, setColor] = useState(BADGE_COLORS[0].hex);
   const [style, setStyle] = useState<Style>('ribbon');
+  const [position, setPosition] = useState<Position>('center');
   const [fontReady, setFontReady] = useState(0);
   const [round, setRound] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -299,8 +307,8 @@ export default function BadgeStudio({ signedIn, shareUrl, rewardPoints }: {
       ctx.beginPath(); ctx.arc(S / 2, S * 0.4, S * 0.17, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(S / 2, S * 0.95, S * 0.32, S * 0.3, 0, Math.PI, 0); ctx.fill();
     }
-    if (style === 'ribbon') drawRibbon(ctx, logo, color);
-    else drawBadge(ctx, logo, color);
+    if (style === 'ribbon') drawRibbon(ctx, logo, color, POSITION_ANGLE[position]);
+    else drawBadge(ctx, logo, color, POSITION_ANGLE[position]);
 
     blobRef.current = null;
     if (!photo) return;
@@ -312,7 +320,7 @@ export default function BadgeStudio({ signedIn, shareUrl, rewardPoints }: {
       }, 'image/jpeg', 0.92);
     }, 250);
     return () => clearTimeout(t);
-  }, [photo, frame, logo, color, style, fontReady]);
+  }, [photo, frame, logo, color, style, position, fontReady]);
 
   // ── Choosing a photo ──
   const pickReady = async (src: string) => {
@@ -635,6 +643,25 @@ export default function BadgeStudio({ signedIn, shareUrl, rewardPoints }: {
                   {([{ id: 'ribbon', ar: 'إطار مع الاسم', en: 'Frame with name' }, { id: 'badge', ar: 'الشارة فقط', en: 'Badge only' }] as const).map(o => (
                     <button key={o.id} type="button" onClick={() => setStyle(o.id)} aria-pressed={style === o.id}
                       className={`rounded-2xl border px-3 py-2.5 text-sm font-bold transition ${style === o.id ? 'border-[#1a1a2e] ring-2 ring-[#F5C518]' : 'border-[#1a1a2e]/10 hover:border-[#1a1a2e]/30'}`}>
+                      {isEn ? o.en : o.ar}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-4 text-xs font-bold text-[#1a1a2e]/60">{tx('مكان الشعار', 'Logo position')}</p>
+                {/* Physical left/right on the picture, so the row is laid out left→right in
+                    both languages: «يمين» must be the button on the right. */}
+                <div dir="ltr" className="mt-2 grid grid-cols-3 gap-2">
+                  {([
+                    { id: 'left', ar: 'يسار', en: 'Left', a: POSITION_ANGLE.left },
+                    { id: 'center', ar: 'في المنتصف', en: 'Centre', a: POSITION_ANGLE.center },
+                    { id: 'right', ar: 'يمين', en: 'Right', a: POSITION_ANGLE.right },
+                  ] as const).map(o => (
+                    <button key={o.id} type="button" onClick={() => setPosition(o.id)} aria-pressed={position === o.id}
+                      className={`flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-2.5 text-sm font-bold transition ${position === o.id ? 'border-[#1a1a2e] ring-2 ring-[#F5C518]' : 'border-[#1a1a2e]/10 hover:border-[#1a1a2e]/30'}`}>
+                      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+                        <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeOpacity=".35" strokeWidth="1.5" />
+                        <circle cx={Math.round((15 + 10 * Math.cos(o.a)) * 10) / 10} cy={Math.round((15 + 10 * Math.sin(o.a)) * 10) / 10} r="4.5" fill={color} stroke="#1a1a2e" strokeWidth="1" />
+                      </svg>
                       {isEn ? o.en : o.ar}
                     </button>
                   ))}

@@ -7,6 +7,7 @@ import TareeqCard, { TareeqPostSummary, ReportModal } from '@/components/tareeq/
 import TareeqCreateModal from '@/components/tareeq/TareeqCreateModal';
 import TareeqLoginGate from '@/components/tareeq/TareeqLoginGate';
 import TareeqAvatarImg from '@/components/tareeq/TareeqAvatarImg';
+import TareeqVerifiedMark, { useVerified } from '@/components/tareeq/TareeqVerifiedMark';
 import { useTareeqViewer } from '@/context/TareeqViewerContext';
 import { needsRelationDeclaration, orgNeedsRequest, mahramTiesFor, isGender, RELATION_LABELS, type TareeqRelation } from '@/lib/tareeq-gender';
 import { BLUR_COVER_PX, blurStyle } from '@/lib/tareeq-gender';
@@ -1209,9 +1210,11 @@ export default function TareeqUserClient({ profileUser, initialPosts, initialCur
               {/* Identity section */}
               <div className="flex-1 min-w-0 pb-2 flex items-end justify-between gap-4">
                 <div className="min-w-0">
-                  <h1 className="font-black text-2xl leading-tight truncate" style={{ color: 'var(--tr-text-primary)', textShadow: '0 1px 8px rgba(0,0,0,0.18)' }}>
-                    {profileUser.name}
+                  <h1 className="flex items-center gap-1.5 font-black text-2xl leading-tight min-w-0" style={{ color: 'var(--tr-text-primary)', textShadow: '0 1px 8px rgba(0,0,0,0.18)' }}>
+                    <span className="truncate">{profileUser.name}</span>
+                    <TareeqVerifiedMark userId={profileUser.id} size={20} />
                   </h1>
+                  <VerifiedLine userId={profileUser.id} isRtl={isRtl} />
                   {displayUsername && (
                     <p className="text-sm mt-0.5" style={{ color: 'var(--tr-text-muted)' }} dir="ltr">@{displayUsername}</p>
                   )}
@@ -1522,7 +1525,8 @@ export default function TareeqUserClient({ profileUser, initialPosts, initialCur
               )}
             </div>
 
-            <h1 className="font-black text-xl mt-3" style={{ color: 'var(--tr-text-primary)' }}>{profileUser.name}</h1>
+            <h1 className="flex items-center justify-center gap-1.5 font-black text-xl mt-3" style={{ color: 'var(--tr-text-primary)' }}>{profileUser.name}<TareeqVerifiedMark userId={profileUser.id} size={18} /></h1>
+            <VerifiedLine userId={profileUser.id} isRtl={isRtl} />
             {profileUser.username && (
               <p className="text-sm mt-0.5" style={{ color: 'var(--tr-text-muted)' }} dir="ltr">@{profileUser.username}</p>
             )}
@@ -2104,5 +2108,17 @@ function GridImageCard({ post, liked }: { post: TareeqPostSummary; liked: boolea
         {post.likeCount > 0 && post.likeCount}
       </div>
     </Link>
+  );
+}
+
+/** Under the name on a verified profile: who verified it and what it is — the point of the
+ *  mark is to tell the real account from an impersonator, so it is said in words too. */
+function VerifiedLine({ userId, isRtl }: { userId: string; isRtl: boolean }) {
+  const { verified, label } = useVerified(userId);
+  if (!verified) return null;
+  return (
+    <p className="mt-1 text-xs font-bold" style={{ color: '#1d9bf0' }}>
+      {label || (isRtl ? 'حساب موثّق من إدارة طريق' : 'Verified by Tareeq')}
+    </p>
   );
 }

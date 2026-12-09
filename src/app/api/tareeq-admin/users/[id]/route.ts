@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { prisma } from '@/lib/prisma';
 import { requireAdmin, logAudit } from '@/lib/tareeq-admin-auth';
+import { forgetVerified } from '@/lib/tareeq-verified';
 
 // ─── GET /api/tareeq-admin/users/[id] ────────────────────────────────────────
 
@@ -26,6 +27,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         tareeqSuspended: true,
         tareeqSuspendedAt: true,
         tareeqSuspendReason: true,
+        tareeqVerified: true,
+        tareeqVerifiedLabel: true,
         createdAt: true,
         updatedAt: true,
         tokenVersion: true,
@@ -75,7 +78,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 type PatchBody =
   | { action: 'suspend'; reason: string }
   | { action: 'unsuspend' }
-  | { action: 'force_logout' };
+  | { action: 'force_logout' }
+  | { action: 'verify'; label?: string }
+  | { action: 'unverify' };
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   let admin;
@@ -178,6 +183,17 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       });
 
       return Response.json({ ok: true, action: 'force_logout' });
+    }
+
+    if (body.action === 'verify' || body.action === 'unverify') {
+      const on = body.action === 'verify';
+      const label = on ? String((body as { label?: string }).label ?? '').trim().slice(0, 80) || null : null;
+      await prisma.user.update({ where: { id: params.id }, data: { tareeqVerified: on, tareeqVerifiedLabel: label } });
+      forgetVerified();
+      await logAudit(admin.id, on ? 'user.verify' : 'user.unverify', {
+        targetType: 'user', targetId: params.id, details: { userName: user.name, label }, ip,
+      });
+      return Response.json({ ok: true, action: body.action, label });
     }
 
     return Response.json({ error: 'Unknown action' }, { status: 400 });

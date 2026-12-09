@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import AdminShell, { useAdminContext } from '@/components/tareeq-admin/AdminShell';
+import { refreshVerified } from '@/components/tareeq/TareeqVerifiedMark';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -19,6 +20,8 @@ interface UserDetail {
   followerCount: number;
   suspensionReason?: string;
   suspendedUntil?: string;
+  verified: boolean;
+  verifiedLabel?: string | null;
 }
 
 interface Post {
@@ -173,6 +176,8 @@ function UserDetailContent() {
           commentCount: raw._count?.tareeqComments ?? 0,
           followerCount: raw._count?.tareeqFollowers ?? 0,
           suspensionReason: raw.tareeqSuspendReason,
+          verified: !!raw.tareeqVerified,
+          verifiedLabel: raw.tareeqVerifiedLabel,
         });
         setBanHistory(
           (raw.tareeqBans ?? []).map((b: Record<string, unknown>) => ({
@@ -209,7 +214,10 @@ function UserDetailContent() {
         ...prev,
         status: raw.tareeqSuspended ? 'SUSPENDED' : 'ACTIVE',
         suspensionReason: raw.tareeqSuspendReason,
+        verified: !!raw.tareeqVerified,
+        verifiedLabel: raw.tareeqVerifiedLabel,
       } : prev);
+      if (apiAction === 'verify' || apiAction === 'unverify') refreshVerified();
       setBanHistory(
         (raw.tareeqBans ?? []).map((b: Record<string, unknown>) => ({
           id: b.id, reason: b.reason, type: b.type, createdAt: b.createdAt,
@@ -385,6 +393,27 @@ function UserDetailContent() {
                 loading={actionLoading === 'force-logout'}
                 onClick={() => doAction('force-logout')}
               />
+              {user.verified ? (
+                <ActionBtn
+                  label={`إزالة التوثيق${user.verifiedLabel ? ` («${user.verifiedLabel}»)` : ''}`}
+                  color="#94a3b8"
+                  disabled={!!actionLoading}
+                  loading={actionLoading === 'unverify'}
+                  onClick={() => { if (confirm('إزالة علامة التوثيق من هذا الحساب؟')) doAction('unverify'); }}
+                />
+              ) : (
+                <ActionBtn
+                  label="توثيق الحساب ✓"
+                  color="#1d9bf0"
+                  disabled={!!actionLoading}
+                  loading={actionLoading === 'verify'}
+                  onClick={() => {
+                    const label = prompt('ماذا تقول العلامة عند الضغط عليها؟ (اختياري)\nمثال: الحساب الرسمي لمسلم ليدر — اتركه فارغاً لـ«حساب موثّق من إدارة طريق»', '');
+                    if (label === null) return;
+                    doAction('verify', { label });
+                  }}
+                />
+              )}
             </div>
           )}
         </div>

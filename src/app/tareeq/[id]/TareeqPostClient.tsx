@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import TareeqVerifiedMark from '@/components/tareeq/TareeqVerifiedMark';
 import { renderRichText } from '@/lib/tareeq-rich-text';
 import TareeqAvatarImg from '@/components/tareeq/TareeqAvatarImg';
 import { useTareeqViewer } from '@/context/TareeqViewerContext';
@@ -421,7 +422,7 @@ export default function TareeqPostClient({ post, userLiked = false, userBookmark
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}</p>
+                <p className="flex items-center gap-1 font-semibold text-sm" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}<TareeqVerifiedMark userId={post.userId} size={14} /></p>
                 <p className="text-xs" style={{ color: 'var(--tr-text-muted)' }}>{timeAgo(post.createdAt, isRtl)}</p>
               </div>
               <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -821,7 +822,7 @@ export default function TareeqPostClient({ post, userLiked = false, userBookmark
                       style={{ background: isPinned ? 'rgba(212,168,83,0.06)' : 'var(--tr-raised)', border: isPinned ? '1px solid rgba(212,168,83,0.22)' : 'none' }}>
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
                         {c.user?.id
-                          ? <Link href={`/tareeq/u/${c.user.id}`} className="text-xs font-semibold" style={{ color: 'var(--tr-text-primary)', textDecoration: 'none' }}>{c.user.name}</Link>
+                          ? <Link href={`/tareeq/u/${c.user.id}`} className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: 'var(--tr-text-primary)', textDecoration: 'none' }}>{c.user.name}<TareeqVerifiedMark userId={c.user.id} size={12} /></Link>
                           : <span className="text-xs font-semibold" style={{ color: 'var(--tr-text-primary)' }}>{isRtl ? 'مجهول' : 'Anonymous'}</span>}
                         {isPinned && (
                           <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full" style={{ background: 'var(--tr-gold)', color: '#0a0d06' }}>

@@ -37,7 +37,8 @@ type Item = PublicMediaItem;
 type Tab = 'home' | 'fav' | 'video' | 'misc' | number;
 type Repeat = 'off' | 'all' | 'one';
 type Sheet = 'sleep' | 'queue' | 'install' | null;
-type DlMeta = Record<number, { at: number; size: number }>;
+/** `keep`: downloaded on purpose («تحميل») — never evicted to make room, like a favourite. */
+type DlMeta = Record<number, { at: number; size: number; keep?: boolean }>;
 
 const STORE = 'zaeer-state';
 const LIKES = 'zaeer-likes';
@@ -268,6 +269,13 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       const check = (reg: ServiceWorkerRegistration) => { if (Date.now() - last > 60_000) { last = Date.now(); void reg.update().catch(() => {}); } };
       navigator.serviceWorker.register('/zaeer-sw.js', { scope: '/zaeer' }).then(reg => {
         check(reg);
+        // Hand the worker the files this page started with, so the very first launch is
+        // already enough to open the app with no signal.
+        void navigator.serviceWorker.ready.then(r => {
+          const urls = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.includes('/_next/static/'));
+          document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src], link[rel="stylesheet"][href]').forEach(n => urls.push('src' in n && n.src ? n.src : (n as HTMLLinkElement).href));
+          r.active?.postMessage({ type: 'warm', urls: [...new Set(urls)] });
+        }).catch(() => {});
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(reg); });
       }).catch(() => {});
     }
@@ -452,7 +460,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     for (const [k, v] of oldest) {
       if (total <= DL_CAP) break;
       const id = Number(k);
-      if (likesRef.current.includes(id) || id === currentIdRef.current) continue; // favourites stay
+      if (v.keep || likesRef.current.includes(id) || id === currentIdRef.current) continue; // favourites and downloads stay
       await cache.delete(streamUrl(id)).catch(() => {});
       delete meta[id]; total -= v.size || 0;
       setSaved(s => { const n = new Set(s); n.delete(id); return n; });
@@ -460,13 +468,20 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     write(DL, meta); setDlBytes(total);
   }, []);
 
-  const saveTrack = useCallback(async (it: Item) => {
-    if (!('caches' in window) || savedRef.current.has(it.id) || savingRef.current.has(it.id) || !navigator.onLine) return;
+  /** Keep a track on the device. `keep` = the listener pressed «تحميل»: it skips the data-saver
+   *  and Wi-Fi-only checks (they asked for it) and is never evicted. Returns whether it is saved. */
+  const saveTrack = useCallback(async (it: Item, keep = false): Promise<boolean> => {
+    if (!('caches' in window)) return false;
+    if (savedRef.current.has(it.id)) {
+      if (keep) { const m = read<DlMeta>(DL, {}); if (m[it.id] && !m[it.id].keep) { m[it.id].keep = true; write(DL, m); } }
+      return true;
+    }
+    if (savingRef.current.has(it.id) || !navigator.onLine) return false;
     const conn = (navigator as { connection?: { saveData?: boolean; type?: string } }).connection;
-    if (conn?.saveData || (wifiRef.current && conn?.type === 'cellular')) return;
+    if (!keep && (conn?.saveData || (wifiRef.current && conn?.type === 'cellular'))) return false;
     savingRef.current.add(it.id); setSaving(new Set(savingRef.current));
     try {
-      const res = await fetch(streamUrl(it.id), { signal: AbortSignal.timeout(300_000) });
+      const res = await fetch(streamUrl(it.id), { signal: AbortSignal.timeout(keep ? 1_800_000 : 600_000) });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
       if (!blob.size) throw new Error('empty');
@@ -475,13 +490,47 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       // Its cover too, so the list is not grey squares offline (the worker keeps these).
       for (const w of [160, 640] as const) { const u = mediaThumbUrl(it.coverUrl ?? it.previewUrl, w); if (u) void fetch(u).catch(() => {}); }
       const meta = read<DlMeta>(DL, {});
-      meta[it.id] = { at: Date.now(), size: blob.size };
+      meta[it.id] = { at: Date.now(), size: blob.size, ...(keep ? { keep: true } : {}) };
       setSaved(s => new Set(s).add(it.id));
       void navigator.storage?.persist?.().catch(() => false); // or the phone may clear it under pressure
       await evict(meta);
-    } catch { /* retried the next time it plays */ }
+      return true;
+    } catch (e) {
+      // A full device is the one failure the listener can act on: say so.
+      if ((e as Error)?.name === 'QuotaExceededError') flash(t('مساحة الجهاز امتلأت — احذف بعض المحفوظ من الإعدادات', 'Device storage is full — delete some saved tracks in settings'));
+      return false; // otherwise retried the next time it plays
+    }
     finally { savingRef.current.delete(it.id); setSaving(new Set(savingRef.current)); }
-  }, [evict]);
+  }, [evict]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // «تحميل الكل» for a category: one file at a time (a phone on 4G must not open twelve
+  // downloads at once), stoppable, and it says how far it got.
+  const [bulk, setBulk] = useState<{ key: string; done: number; total: number } | null>(null);
+  const bulkStop = useRef(false);
+  const downloadAll = async (key: string, list: Item[]) => {
+    if (bulk) { bulkStop.current = true; return; }
+    const todo = list.filter(i => !savedRef.current.has(i.id));
+    if (!todo.length) { list.forEach(i => void saveTrack(i, true)); flash(t('كلها محفوظة على جهازك', 'All saved on your device')); return; }
+    const conn = (navigator as { connection?: { type?: string } }).connection;
+    if (conn?.type === 'cellular' && !confirm(t(`تحميل ${countAr(todo.length)} على باقة الموبايل؟`, `Download ${todo.length} tracks over mobile data?`))) return;
+    bulkStop.current = false;
+    let ok = 0;
+    setBulk({ key, done: 0, total: todo.length });
+    for (const it of todo) {
+      if (bulkStop.current || !navigator.onLine) break;
+      if (await saveTrack(it, true)) ok++;
+      setBulk({ key, done: ok, total: todo.length });
+    }
+    list.forEach(i => { if (savedRef.current.has(i.id)) void saveTrack(i, true); });
+    setBulk(null);
+    flash(ok === todo.length ? t('تم التحميل — تعمل الآن بدون نت', 'Downloaded — they now play offline')
+      : t(`تم تحميل ${ok} من ${todo.length}`, `Downloaded ${ok} of ${todo.length}`));
+  };
+  const downloadOne = async (it: Item) => {
+    if (!navigator.onLine) { flash(t('التحميل يحتاج اتصالاً بالإنترنت', 'Downloading needs a connection')); return; }
+    if (await saveTrack(it, true)) flash(t('تم التحميل — تعمل بدون نت', 'Downloaded — plays offline'));
+    else if (navigator.onLine) flash(t('تعذّر التحميل، حاول مرة أخرى', 'Download failed, try again'));
+  };
 
   useEffect(() => {
     if (!autoSave || !playing || !current || saved.has(current.id) || !online) return;
@@ -811,7 +860,11 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     ? <span className="w-6 flex justify-center text-[#F5C518]" title={t('جارٍ الحفظ للاستماع بدون نت', 'Saving for offline')} aria-label={t('جارٍ الحفظ', 'Saving')}><Icon name="download" size={16} className="animate-pulse" /></span>
     : saved.has(id)
       ? <span className="w-6 flex justify-center text-[#F5C518]" title={t('محفوظة — تعمل بدون نت', 'Saved — plays offline')} aria-label={t('محفوظة على الجهاز', 'Saved on device')}><Icon name="check" size={16} /></span>
-      : <span className="w-6" aria-hidden />;
+      : online
+        ? <button type="button" onClick={() => void downloadOne(byId.get(id)!)} onTouchStart={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}
+            aria-label={t('تحميل للاستماع بدون نت', 'Download for offline')} title={t('تحميل للاستماع بدون نت', 'Download for offline')}
+            className="w-9 h-11 shrink-0 flex items-center justify-center text-white/40 active:text-[#F5C518]"><Icon name="download" size={17} /></button>
+        : <span className="w-6" aria-hidden />;
 
   const row = (it: Item, list: number[], n: number, opts: { showCat?: boolean; onPick?: () => void; arrangeKey?: string } = {}) => {
     const on = it.id === currentId;
@@ -975,8 +1028,17 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     </section>
   );
 
+  const savedItems = items.filter(i => saved.has(i.id));
   const home = (
     <section id="zaeer-tabpanel" role="tabpanel">
+      {!online && (
+        <section className="mb-7">
+          <h3 className="flex items-center gap-2 text-base font-black text-white mb-2"><Icon name="download" size={18} className="text-[#F5C518]" />{t('محفوظ على جهازك', 'Saved on your device')}</h3>
+          {savedItems.length
+            ? <ul className="space-y-0.5">{savedItems.map((it, n) => row(it, savedItems.map(x => x.id), n + 1, { showCat: true }))}</ul>
+            : <p className="text-sm text-white/60 leading-relaxed">{t('لا يوجد شيء محفوظ بعد. لما ترجع للإنترنت اضغط زر التحميل بجانب أي مادة، أو «تحميل الكل» في أي تصنيف.', 'Nothing saved yet. When you are back online, press the download button beside a track, or «download all» in a category.')}</p>}
+        </section>
+      )}
       {rail(t('أحدث ما نزل', 'Just added'), 'sparkle', newest, i => (isNew(i) ? t('جديد', 'New') : undefined))}
       {shelves.length + (loose.length ? 1 : 0) > 0 && (
         <section className="mb-7">
@@ -1021,6 +1083,19 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
           <p className="text-xs text-white/60">{t(countAr(tabItems.length), `${tabItems.length} ${tabItems.length === 1 ? 'track' : 'tracks'}`)}</p>
         </div>
         {tabItems.length > 0 && <>
+          {(() => {
+            const all = tabItems.every(i => saved.has(i.id));
+            const mineBulk = bulk?.key === tabKey;
+            if (!online && !all) return null;
+            return (
+              <button type="button" onClick={() => void downloadAll(tabKey, tabItems)} disabled={!!bulk && !mineBulk}
+                aria-label={mineBulk ? t('إيقاف التحميل', 'Stop downloading') : all ? t('كلها محفوظة على جهازك', 'All saved on your device') : t('تحميل الكل للاستماع بدون نت', 'Download all for offline')}
+                className={`h-11 min-w-11 px-2.5 rounded-full flex items-center justify-center gap-1 text-xs font-black tabular-nums disabled:opacity-40 ${all ? 'bg-[#F5C518]/15 text-[#F5C518]' : 'bg-white/10 text-white'}`}>
+                {mineBulk ? <><Icon name="loader" size={16} spin /><span dir="ltr">{bulk!.done}/{bulk!.total}</span></>
+                  : all ? <Icon name="check" size={18} /> : <Icon name="download" size={18} />}
+              </button>
+            );
+          })()}
           <button type="button" onClick={() => { if (tabItems.length > 1) { setShuffle(true); setSeed(newSeed()); const pool = tabItems.filter(i => available(i.id)); const pick = pool[Math.floor(Math.random() * pool.length)]; if (pick) play(pick.id, tabIds); } }}
             aria-label={t('تشغيل عشوائي', 'Shuffle play')} className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center"><Icon name="shuffle" size={19} /></button>
           <button type="button" onClick={() => { if (firstPlayable) { setShuffle(false); play(firstPlayable.id, tabIds); } }}

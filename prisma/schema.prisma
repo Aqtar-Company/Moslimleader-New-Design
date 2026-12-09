@@ -73,6 +73,11 @@ model User {
   tareeqGenderSetAt       DateTime?
   /// The member's profile page answers "this profile is private" to everyone but them.
   tareeqProfileLocked     Boolean   @default(false)
+  /// The blue verification mark in طريق: set ONLY by an admin (tareeq-admin → user), never
+  /// by the member, so people can tell the real account of an organisation or a known person
+  /// from an impersonator. The label is what the mark says when pressed («الحساب الرسمي لـ…»).
+  tareeqVerified          Boolean   @default(false)
+  tareeqVerifiedLabel     String?   @db.VarChar(80)
   /// ISO-3166 alpha-2, collected in the same step. Also better than guessing the regional
   /// price from an IP, which a traveller or a VPN defeats.
   country                 String?   @db.VarChar(2)

@@ -3,6 +3,7 @@ import { useTareeqViewer } from '@/context/TareeqViewerContext';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import TareeqVerifiedMark from '@/components/tareeq/TareeqVerifiedMark';
 import { useLang } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import TareeqNotebookPopup from '@/components/tareeq/TareeqNotebookPopup';
@@ -386,9 +387,10 @@ function Inner() {
                 <RowAvatar url={c.otherUser.avatarUrl} name={c.otherUser.name} ownerGender={c.otherUser.tareeqGender} ownerId={c.otherUser.id} />
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[15px] truncate"
+                    <p className="flex items-center gap-1 text-[15px] min-w-0"
                       style={{ color: 'var(--tr-text-primary)', fontWeight: c.unreadCount > 0 ? 700 : 600 }}>
-                      {c.otherUser.name}
+                      <span className="truncate">{c.otherUser.name}</span>
+                      <TareeqVerifiedMark userId={c.otherUser.id} size={13} />
                     </p>
                     {c.lastMessageAt && (
                       <span className="text-[11px] shrink-0"

@@ -61,7 +61,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     return new Response(Readable.toWeb(createReadStream(file)) as unknown as ReadableStream, { status: 200, headers });
   }
 
-  const upstream = await fetch(item.url, { headers: rangeHeader ? { Range: rangeHeader } : undefined, signal: AbortSignal.timeout(60_000) }).catch(() => null);
+  // The deadline covers getting an ANSWER from R2, not the whole transfer. An
+  // AbortSignal.timeout on the fetch also kills the body: a long story going to a phone on a
+  // slow line was cut at 60 s, the phone got a truncated file, and the track was never
+  // saved for offline.
+  const ctl = new AbortController();
+  const deadline = setTimeout(() => ctl.abort(), 30_000);
+  const upstream = await fetch(item.url, { headers: rangeHeader ? { Range: rangeHeader } : undefined, signal: ctl.signal }).catch(() => null);
+  clearTimeout(deadline);
   if (!upstream || !(upstream.ok || upstream.status === 206) || !upstream.body) return NextResponse.json({ error: 'تعذّر جلب الملف' }, { status: 502 });
   for (const k of ['content-length', 'content-range']) { const v = upstream.headers.get(k); if (v) headers.set(k, v); }
   return new Response(upstream.body, { status: upstream.status === 206 ? 206 : 200, headers });

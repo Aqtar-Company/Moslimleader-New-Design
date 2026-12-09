@@ -29,7 +29,37 @@ async function trim(name) {
   for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
 }
 
-self.addEventListener('install', () => self.skipWaiting());
+// The page itself is kept at INSTALL, not only when a later launch passes through here: the
+// first launch is never controlled by the worker (it is the one that registers it), so a
+// listener who opened the app once and then lost signal used to get the browser's own
+// "no internet" page.
+self.addEventListener('install', e => e.waitUntil((async () => {
+  try {
+    const res = await fetch('/zaeer', { credentials: 'include' });
+    if (res.ok && !res.redirected) await (await caches.open(SHELL)).put('/zaeer', res);
+  } catch { /* offline at install: the next launch keeps it */ }
+  await self.skipWaiting();
+})()));
+
+// The page tells the worker which scripts and styles it loaded before the worker took
+// control — those are exactly the files the cached page needs to start with no signal.
+self.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.type !== 'warm' || !Array.isArray(d.urls)) return;
+  e.waitUntil((async () => {
+    const cache = await caches.open(STATIC);
+    for (const u of d.urls.slice(0, 200)) {
+      try {
+        const url = new URL(u, self.location.origin);
+        if (url.origin !== self.location.origin || !url.pathname.startsWith('/_next/static/')) continue;
+        if (await cache.match(url.href)) continue;
+        const res = await fetch(url.href);
+        if (res.ok) await cache.put(url.href, res);
+      } catch { /* one file missing must not stop the rest */ }
+    }
+    await trim(STATIC);
+  })());
+});
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('zaeer-') && !KEEP.includes(k)) await caches.delete(k);
   await self.clients.claim();

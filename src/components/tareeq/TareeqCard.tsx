@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import TareeqImageViewer from './TareeqImageViewer';
 import TareeqVideo from './TareeqVideo';
+import TareeqVerifiedMark from '@/components/tareeq/TareeqVerifiedMark';
 import TareeqAvatarImg from './TareeqAvatarImg';
 import TareeqMediaCard from './TareeqMediaCard';
 import type { PostMedia } from '@/lib/post-media';
@@ -332,7 +333,7 @@ export function SharedOriginalCard({ original, isRtl }: { original: SharedOrigin
               </span>
             )}
           <div className="min-w-0">
-            <p className="text-[12px] font-bold truncate" style={{ color: 'var(--tr-text-primary)' }}>{authorName}</p>
+            <p className="flex items-center gap-1 text-[12px] font-bold min-w-0" style={{ color: 'var(--tr-text-primary)' }}><span className="truncate">{authorName}</span><TareeqVerifiedMark userId={original.userId} size={12} /></p>
             <p className="text-[10px]" style={{ color: 'var(--tr-text-muted)' }}>{timeAgo(original.createdAt, isRtl)}</p>
           </div>
         </div>
@@ -1193,6 +1194,7 @@ export default function TareeqCard({ post, initialLiked = false, initialReaction
                 ? <Link href={`/tareeq/u/${post.userId}`} className="text-[15px] font-semibold truncate hover:underline" style={{ color: 'var(--tr-text-primary)' }} onClick={e => e.stopPropagation()}>{post.authorName}</Link>
                 : <p className="text-[15px] font-semibold truncate" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}</p>
               }
+              <TareeqVerifiedMark userId={post.userId} />
               {isOfficial && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0" style={{ background: 'rgba(59,130,246,0.13)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.28)' }}>
                   <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path fillRule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.491 4.491 0 01-3.497-1.307 4.491 4.491 0 01-1.307-3.497A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd"/></svg>
@@ -1322,6 +1324,7 @@ export default function TareeqCard({ post, initialLiked = false, initialReaction
                     ? <Link href={`/tareeq/u/${post.userId}`} onClick={e => e.stopPropagation()} className="text-sm font-semibold truncate hover:underline" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}</Link>
                     : <p className="text-sm font-semibold truncate" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}</p>
                   }
+                  <TareeqVerifiedMark userId={post.userId} />
                   {isOfficial && (
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0" style={{ background: 'rgba(59,130,246,0.13)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.28)' }}>
                       <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path fillRule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.491 4.491 0 01-3.497-1.307 4.491 4.491 0 01-1.307-3.497A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd"/></svg>
@@ -1634,6 +1637,7 @@ export default function TareeqCard({ post, initialLiked = false, initialReaction
                   ? <Link href={`/tareeq/u/${post.userId}`} className="text-[15px] font-semibold truncate hover:underline" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}</Link>
                   : <p className="text-[15px] font-semibold truncate" style={{ color: 'var(--tr-text-primary)' }}>{post.authorName}</p>
                 }
+                <TareeqVerifiedMark userId={post.userId} />
                 {isOfficial && (
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0" style={{ background: 'rgba(59,130,246,0.13)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.28)' }}>
                     <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path fillRule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.491 4.491 0 01-3.497-1.307 4.491 4.491 0 01-1.307-3.497A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd"/></svg>

@@ -2,6 +2,7 @@
 import { useTareeqViewer } from '@/context/TareeqViewerContext';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import TareeqVideo from '@/components/tareeq/TareeqVideo';
+import TareeqVerifiedMark from '@/components/tareeq/TareeqVerifiedMark';
 import TareeqImageViewer from '@/components/tareeq/TareeqImageViewer';
 import { useRouter } from 'next/navigation';
 import { useLang } from '@/context/LanguageContext';
@@ -1041,7 +1042,7 @@ function Inner({ conversationId }: { conversationId: string }) {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-sm leading-tight truncate" style={{ color: 'var(--tr-text-primary)' }}>{otherUser.name}</p>
+              <p className="flex items-center gap-1 font-bold text-sm leading-tight min-w-0" style={{ color: 'var(--tr-text-primary)' }}><span className="truncate">{otherUser.name}</span><TareeqVerifiedMark userId={otherUser.id} size={13} /></p>
               {online && (
                 <p className="text-[10px] leading-none mt-0.5" style={{ color: '#22c55e' }}>
                   {isRtl ? 'متصل الآن' : 'Online'}

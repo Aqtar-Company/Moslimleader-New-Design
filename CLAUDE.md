@@ -865,6 +865,14 @@ Books are protected from download at two levels:
   `.digest` of null. So a `Cannot read properties of null (reading 'digest')` in the log is
   **that**, not the route you are debugging — read the lines ABOVE it. Catalog link
   previews are broken until the font or the design changes. Unfixed as of 2026-09-25.
+- **The blue verification mark in طريق** (`User.tareeqVerified` + `tareeqVerifiedLabel`) is
+  set ONLY by an admin: tareeq-admin → a user → «توثيق الحساب ✓» (PATCH action `verify` /
+  `unverify`, audited). It is drawn by `TareeqVerifiedMark` from ONE map fetched from
+  `/api/tareeq/verified` (cached 5 min on the server, 10 in sessionStorage) and keyed by the
+  user id every payload already has — deliberately NOT a new field in the ~50 user selects.
+  Shown on cards (and a shared original), the post page and its comments, the profile (with
+  the label in words under the name), the inbox and the chat header. It is separate from the
+  «رسمي» pill, which still follows `role` admin/staff. Needs `npx prisma db push`.
 - **«جهة» is not an exemption.** The kind exists so a company is not sorted into man or
   woman and its logo is not veiled. It is a button anyone may press on their own account
   and nothing verifies it, so exempting it in both directions handed whoever pressed it the
@@ -1360,6 +1368,21 @@ Books are protected from download at two levels:
     a React effect; on iOS no `seekbackward/seekforward` handler is registered, because iOS
     shows ±15 s IN PLACE of «السابق/التالي» when one exists; position state is cleared on
     `emptied` so the car never shows the previous song's bar.
+  - **Offline is also ON PURPOSE (2026-12-09).** Saving only what was played ≥ 8 s left most
+    of the library «غير محمّلة» the moment the signal went — reported as «التطبيق مبيشتغلش بدون
+    نت». Now every row has a download button, every category «تحميل الكل» (one file at a time,
+    stoppable, asks before using mobile data), and Home starts with «محفوظ على جهازك» when
+    offline. A track downloaded on purpose is `keep: true` in `zaeer-dl`: never evicted, and
+    it skips the data-saver / Wi-Fi-only checks (the listener asked for it).
+  - **The first launch must be enough.** The launch that registers the worker is not
+    controlled by it, so nothing of it was cached and a listener who opened the app once
+    then lost signal got the browser's «no internet» page. The worker now fetches `/zaeer`
+    into the shell cache at INSTALL, and the page posts `{type:'warm', urls}` (the
+    `/_next/static` files it loaded) for the worker to cache. Verified on a production build:
+    one launch online → launch offline → the app opens and hydrates.
+  - `/api/media/<id>/stream` must not put a deadline on the TRANSFER: `AbortSignal.timeout`
+    on the upstream fetch also kills the body, so a long story going to a slow phone was cut
+    at 60 s and never saved. The 30 s deadline covers R2's answer only.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
     either spelling. `/zaeer?install=1` opens the install sheet; the clean download link for posters is
     `/zaeer/install` (a redirect in next.config.mjs).

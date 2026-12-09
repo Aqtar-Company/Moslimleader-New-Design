@@ -1352,6 +1352,14 @@ Books are protected from download at two levels:
     to `/zaeer/install` (the install prompt only exists inside زئير's scope).
   - Audio rows are `type = 'mp3'` in the DB (`KIND_TO_TYPE`), NOT `'audio'` — the stream
     route filtered on `'audio'` at first and would have saved nothing offline.
+  - **In the car (2026-12-09).** A PWA cannot appear as an app in Android Auto or CarPlay
+    (both need a native app); what reaches the car is the Media Session over Bluetooth /
+    CarPlay «Now Playing». Three rules keep that solid: the next file is put on the
+    `<audio>` and started INSIDE `play()` (no `src` prop — `loadSrc()` sets it, `data-id`
+    marks it), because with the screen locked iOS may suspend the page between `ended` and
+    a React effect; on iOS no `seekbackward/seekforward` handler is registered, because iOS
+    shows ±15 s IN PLACE of «السابق/التالي» when one exists; position state is cleared on
+    `emptied` so the car never shows the previous song's bar.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
     either spelling. `/zaeer?install=1` opens the install sheet; the clean download link for posters is
     `/zaeer/install` (a redirect in next.config.mjs).

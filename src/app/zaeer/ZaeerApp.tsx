@@ -66,6 +66,8 @@ const read = <T,>(k: string, fallback: T): T => { try { const v = localStorage.g
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const streamUrl = (id: number) => `/api/media/${id}/stream`;
 const swReady = () => typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller;
+/** iPhone/iPad (an iPad reports itself as a Mac with touch). */
+const isIOS = () => typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
 /** Arabic-aware search key: hamzas and madda → ا, ة → ه, ى → ي, no tashkeel or tatweel. */
 function norm(s: string | null | undefined): string {
@@ -301,6 +303,14 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
   }, [currentId, save]);
   useEffect(() => { if (currentId) save(); }, [currentId, queue, shuffle, seed, repeat, rate, save]);
 
+  // The source: the saved copy when there is one (the worker serves it with no signal),
+  // else the file on R2. Chosen when the TRACK changes only — a copy finishing mid-play
+  // must not reload what is playing.
+  function loadSrc(a: HTMLAudioElement, it: Item) {
+    a.dataset.id = String(it.id);
+    a.src = savedRef.current.has(it.id) && swReady() ? streamUrl(it.id) : it.url;
+  }
+
   const play = useCallback((id: number, list?: number[]) => {
     if (list) { setQueue(list); setAnchor(id); } // picked from a list: a new shuffle starts here
     // Tapping the current track after it failed: reload it, or play() on an element in error
@@ -311,21 +321,23 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     if (id === currentIdRef.current) { void a?.play().catch(() => {}); return; }
     save();
     resumeAt.current = resumeRef.current ? read<Record<number, number>>(POS, {})[id] ?? 0 : 0;
-    autoStart.current = true;
+    // The new file is put on the element and started HERE, inside the event that asked for
+    // it (`ended`, the car's «التالي», a tap) — not in an effect after React renders. With
+    // the screen locked (in the car) iOS may suspend the page the moment one track ends;
+    // starting the next one in the same task is what keeps the audio session alive.
+    const it = byId.get(id);
+    if (a && it) { loadSrc(a, it); void a.play().catch(() => {}); autoStart.current = false; }
+    else autoStart.current = true;
     setCurrentId(id);
-  }, [save]);
-
-  // The source: the saved copy when there is one (the worker serves it with no signal),
-  // else the file on R2. Chosen when the TRACK changes only — a copy finishing mid-play
-  // must not reload what is playing.
-  const src = useMemo(() => {
-    if (!current) return undefined;
-    return savedRef.current.has(current.id) && swReady() ? streamUrl(current.id) : current.url;
-  }, [current]);
+  }, [save, byId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const a = audio.current;
     if (!a || !current) return;
+    // The source is set imperatively (no `src` prop): React re-setting the same URL would
+    // restart the file. A track opened without play() (the saved place on launch, a shared
+    // link) gets its file here.
+    if (a.dataset.id !== String(current.id)) loadSrc(a, current);
     a.defaultPlaybackRate = rate; a.playbackRate = rate;
     const onMeta = () => {
       const r = resumeAt.current;
@@ -515,8 +527,12 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     set('pause', () => audio.current?.pause());
     set('nexttrack', () => act.current.next());
     set('previoustrack', () => act.current.prev());
-    set('seekbackward', d => act.current.jump(-(d.seekOffset ?? 15)));
-    set('seekforward', d => act.current.jump(d.seekOffset ?? 15));
+    // On iPhone (lock screen, CarPlay, a car's steering-wheel buttons) a seek handler TAKES
+    // THE PLACE of «السابق/التالي»: the buttons become ±15 s and a driver can no longer
+    // change the track. So iOS gets track buttons only; Android shows both.
+    const ios = isIOS();
+    set('seekbackward', ios ? null : d => act.current.jump(-(d.seekOffset ?? 15)));
+    set('seekforward', ios ? null : d => act.current.jump(d.seekOffset ?? 15));
     set('seekto', d => { if (d.seekTime != null) act.current.seek(d.seekTime); });
   }, [video]);
   useEffect(() => {
@@ -536,12 +552,17 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     if (!current) return;
     const cat = categories.find(c => c.id === current.categoryId);
     try {
-      const thumb = current.coverUrl ? mediaThumbUrl(current.coverUrl, 640) : null;
+      // Several sizes: a car's screen, the lock screen and a watch each take the one they
+      // need instead of decoding a 640px picture for a 96px slot.
+      const art = current.coverUrl
+        ? ([160, 320, 640] as const).map(w => ({ src: abs(mediaThumbUrl(current.coverUrl!, w)!), sizes: `${w}x${w}`, type: 'image/webp' }))
+        : [];
       navigator.mediaSession.metadata = new MediaMetadata({
         // A car shows the artist line: the category tells more than the brand.
         title: name(current), artist: cat ? catName(cat) : t('مسلم ليدر', 'Moslim Leader'), album: t('زئير', 'Zaeer'),
         artwork: [
-          ...(thumb ? [{ src: abs(thumb), sizes: '640x640', type: 'image/webp' }] : []),
+          ...art,
+          { src: abs('/zaeer/icon-192.png'), sizes: '192x192', type: 'image/png' },
           { src: abs('/zaeer/icon-512.png'), sizes: '512x512', type: 'image/png' },
         ],
       });
@@ -553,9 +574,13 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     const upd = () => {
       try { if (Number.isFinite(a.duration) && a.duration > 0) navigator.mediaSession.setPositionState({ duration: a.duration, playbackRate: a.playbackRate, position: Math.min(a.currentTime, a.duration) }); } catch { /* loading */ }
     };
+    // A new file: clear the old track's progress at once, or the car shows the previous
+    // song's bar until the new one's length is known.
+    const clear = () => { try { navigator.mediaSession.setPositionState(); } catch { /* unsupported */ } };
     const evs = ['durationchange', 'ratechange', 'seeked', 'play', 'pause', 'loadedmetadata'];
     evs.forEach(e => a.addEventListener(e, upd));
-    return () => evs.forEach(e => a.removeEventListener(e, upd));
+    a.addEventListener('emptied', clear);
+    return () => { evs.forEach(e => a.removeEventListener(e, upd)); a.removeEventListener('emptied', clear); };
   }, [el]);
 
   // ── likes, share, install ──────────────────────────────────────────────────────
@@ -1033,7 +1058,6 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       <style>{`@keyframes zq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}.zq span{animation:zq .9s ease-in-out infinite;transform-origin:bottom}.zq span:nth-child(2){animation-delay:-.3s}.zq span:nth-child(3){animation-delay:-.6s}@media (prefers-reduced-motion:reduce){.zq span{animation:none}}`}</style>
       <audio
         ref={audioRef}
-        src={src}
         preload="metadata"
         onPlay={onPlay}
         onPause={onPause}

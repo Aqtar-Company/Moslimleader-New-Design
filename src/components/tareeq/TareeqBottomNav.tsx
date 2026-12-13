@@ -349,7 +349,7 @@ function ProfileSheet({ onClose, onCreateClick, userId, userName, avatarUrl }: P
             className="flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all active:scale-[0.98]"
             style={{ background: '#0b0b0f', border: '1px solid var(--tr-gold-dim)', textDecoration: 'none' }}
           >
-            <img src="/zaeer/icon-192.png" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shrink-0" />
+            <img src="/zaeer/icon-192.png?v=2" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold leading-tight flex items-center gap-2" style={{ color: '#fff' }}>
                 {isRtl ? 'زئير — صوت الأسد' : 'Zaeer — audio app'}

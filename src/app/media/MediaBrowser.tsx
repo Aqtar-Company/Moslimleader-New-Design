@@ -268,7 +268,7 @@ export default function MediaBrowser({ items, categories, heroUrl: heroImage, pr
             {(kind === 'audio' || kind === 'video') && !q && (
               <a href={isEn ? '/en/zaeer' : '/zaeer'} className="group mb-5 flex items-center gap-3 p-3 rounded-2xl bg-[#0b0b0f] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C518]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/zaeer/icon-192.png" alt="" width={48} height={48} className="w-12 h-12 rounded-xl shrink-0" />
+                <img src="/zaeer/icon-192.png?v=2" alt="" width={48} height={48} className="w-12 h-12 rounded-xl shrink-0" />
                 <span className="flex-1 min-w-0">
                   <span className="block font-black text-sm">{kind === 'video' ? t('شاهدها على زئير', 'Watch on Zaeer') : t('اسمعها على زئير', 'Listen on Zaeer')} <span className="text-[#F5C518] text-[10px] tracking-widest" aria-hidden>ZAEER</span></span>
                   <span className="block text-xs text-white/60 leading-snug">{t('تطبيق صوتيات وفيديوهات مسلم ليدر — ثبّته على موبايلك', "Moslim Leader's audio and video app — install it on your phone")}</span>

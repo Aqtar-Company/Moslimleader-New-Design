@@ -593,7 +593,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
         const th = mediaThumbUrl(v.coverUrl ?? v.previewUrl, 640);
         navigator.mediaSession.metadata = new MediaMetadata({
           title: name(v), artist: v.category ? catName(v.category) : t('فيديوهات', 'Videos'), album: t('زئير', 'Zaeer'),
-          artwork: [...(th ? [{ src: abs(th), sizes: '640x640', type: 'image/webp' }] : []), { src: abs('/zaeer/icon-512.png'), sizes: '512x512', type: 'image/png' }],
+          artwork: [...(th ? [{ src: abs(th), sizes: '640x640', type: 'image/webp' }] : []), { src: abs('/zaeer/icon-512.png?v=2'), sizes: '512x512', type: 'image/png' }],
         });
       } catch { /* older browsers */ }
       return;
@@ -611,8 +611,8 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
         title: name(current), artist: cat ? catName(cat) : t('مسلم ليدر', 'Moslim Leader'), album: t('زئير', 'Zaeer'),
         artwork: [
           ...art,
-          { src: abs('/zaeer/icon-192.png'), sizes: '192x192', type: 'image/png' },
-          { src: abs('/zaeer/icon-512.png'), sizes: '512x512', type: 'image/png' },
+          { src: abs('/zaeer/icon-192.png?v=2'), sizes: '192x192', type: 'image/png' },
+          { src: abs('/zaeer/icon-512.png?v=2'), sizes: '512x512', type: 'image/png' },
         ],
       });
     } catch { /* older browsers */ }
@@ -1147,7 +1147,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       {/* header */}
       <header className="shrink-0 flex items-center gap-2 px-3 pt-[max(8px,env(safe-area-inset-top))] pb-1 bg-[#0b0b0f]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/zaeer/icon-192.png" alt="" width={34} height={34} className="w-[34px] h-[34px] rounded-xl" />
+        <img src="/zaeer/icon-192.png?v=2" alt="" width={34} height={34} className="w-[34px] h-[34px] rounded-xl" />
         <h1 className="flex-1 text-lg font-black leading-none">{t('زئير', 'Zaeer')}</h1>
         {/* «المفضلة» is a heart up here, not a tab (the owner's rule): a second press goes home. */}
         <button type="button" onClick={() => chooseTab(tab === 'fav' ? 'home' : 'fav')} aria-pressed={tab === 'fav'} aria-label={t('المفضلة', 'Favourites')}
@@ -1350,7 +1350,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
         <BottomSheet label={t('تثبيت زئير', 'Install Zaeer')} onClose={popLayer}>
           <div className="flex items-center gap-3 px-2 mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/zaeer/icon-192.png" alt="" width={56} height={56} className="w-14 h-14 rounded-2xl" />
+            <img src="/zaeer/icon-192.png?v=2" alt="" width={56} height={56} className="w-14 h-14 rounded-2xl" />
             <div>
               <p className="font-black">ZAEER زئير</p>
               <p className="text-xs text-white/60">{t('صوت الأسد — أغاني وقصص مسلم ليدر', "The lion's voice — Moslim Leader's songs and stories")}</p>
@@ -1396,7 +1396,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
               <SettingsGroup title={t('التطبيق', 'App')}>
                 <div className="flex items-center gap-3 px-3 py-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/zaeer/icon-192.png" alt="" width={44} height={44} className="w-11 h-11 rounded-xl" />
+                  <img src="/zaeer/icon-192.png?v=2" alt="" width={44} height={44} className="w-11 h-11 rounded-xl" />
                   <div className="flex-1 min-w-0">
                     <p className="font-black text-sm">ZAEER زئير</p>
                     <p className="text-xs text-white/55">{installed ? t('مثبّت على هذا الجهاز', 'Installed on this device') : t('غير مثبّت', 'Not installed')} · {t('نسخة', 'Version')} <span dir="ltr">{version.slice(0, 8)}</span></p>

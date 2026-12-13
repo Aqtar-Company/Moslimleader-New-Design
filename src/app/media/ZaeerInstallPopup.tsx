@@ -61,7 +61,7 @@ export default function ZaeerInstallPopup({ isEn }: { isEn: boolean }) {
         className="relative w-full max-w-sm rounded-3xl bg-[#0b0b0f] text-white p-6 shadow-2xl outline-none border border-white/10">
         <button type="button" onClick={later} aria-label={t('إغلاق', 'Close')} className="absolute top-2 end-2 w-11 h-11 flex items-center justify-center text-white/60 hover:text-white"><Icon name="close" size={20} /></button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/zaeer/icon-192.png" alt="" width={80} height={80} className="w-20 h-20 rounded-2xl mx-auto shadow-lg" />
+        <img src="/zaeer/icon-192.png?v=2" alt="" width={80} height={80} className="w-20 h-20 rounded-2xl mx-auto shadow-lg" />
         <h2 id="zaeer-pop-title" className="mt-4 text-center text-xl font-black">ZAEER <span className="text-[#F5C518]">زئير</span></h2>
         <p className="mt-1 text-center text-sm text-white/70">{t('أغاني وقصص وفيديوهات مسلم ليدر في تطبيق على موبايلك', "Moslim Leader's songs, stories and videos in one app on your phone")}</p>
         <ul className="mt-5 space-y-2.5 text-sm">

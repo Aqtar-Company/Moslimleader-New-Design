@@ -1383,6 +1383,14 @@ Books are protected from download at two levels:
   - `/api/media/<id>/stream` must not put a deadline on the TRANSFER: `AbortSignal.timeout`
     on the upstream fetch also kills the body, so a long story going to a slow phone was cut
     at 60 s and never saved. The 30 s deadline covers R2's answer only.
+  - **The mini player can be closed** (2026-12-13): an ✕ on it, or a swipe sideways/down
+    (`SwipeAway`, a tap stays a tap). `closePlayer()` stops, empties the `<audio>`, clears the
+    lock screen and removes the track from `zaeer-state` so it does not reappear on launch;
+    its position in `zaeer-pos` is kept. `currentIdRef` is nulled BEFORE the pause, or the
+    pause handler saves the closed track straight back.
+  - **Launch splash**: the lion (`public/zaeer/splash-384.webp`, 40 KB — not the 460 KB icon)
+    over `#0b0b0f` (= manifest `background_color`), rendered in the server HTML, faded after
+    ~0.9 s. The worker caches `/zaeer/*.webp` as well as `.png`.
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
     either spelling. `/zaeer?install=1` opens the install sheet; the clean download link for posters is
     `/zaeer/install` (a redirect in next.config.mjs).

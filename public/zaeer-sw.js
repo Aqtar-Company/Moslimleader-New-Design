@@ -5,7 +5,7 @@
  *  1. A NAVIGATION to /zaeer: network first, the last good copy of the page when offline.
  *  2. /_next/static/* (hashed, immutable): cache first — without the JS the cached page
  *     cannot start offline.
- *  3. Covers (/api/media/thumb, /zaeer/*.png): served from cache, refreshed in background.
+ *  3. Covers (/api/media/thumb, /zaeer/*.png|webp): served from cache, refreshed in background.
  *  4. Saved audio: /api/media/<id>/stream is answered from the `zaeer-audio` cache when the
  *     app saved that track, INCLUDING Range requests (an <audio> element asks for ranges,
  *     and a cached 200 handed to a range request will not seek). The page saves tracks
@@ -92,7 +92,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(cacheFirst(STATIC, req));
     return;
   }
-  if (url.pathname === '/api/media/thumb' || (url.pathname.startsWith('/zaeer/') && url.pathname.endsWith('.png'))) {
+  if (url.pathname === '/api/media/thumb' || (url.pathname.startsWith('/zaeer/') && /\.(png|webp)$/.test(url.pathname))) {
     event.respondWith(staleWhileRevalidate(IMG, req));
     return;
   }

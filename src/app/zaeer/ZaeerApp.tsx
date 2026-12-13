@@ -157,6 +157,15 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
   const [dlBytes, setDlBytes] = useState(0);
   const [wifiOnly, setWifiOnly] = useState(false);
   const [installHidden, setInstallHidden] = useState(true);
+  // Launch splash: in the server HTML from the first paint (no flash of the lists before
+  // it), held ~0.9s after the app is alive, then faded. Same black as the manifest's
+  // background_color, so Android's own launch screen runs straight into it.
+  const [splash, setSplash] = useState<'on' | 'out' | 'off'>('on');
+  useEffect(() => {
+    const a = setTimeout(() => setSplash('out'), 900);
+    const b = setTimeout(() => setSplash('off'), 1300);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
   const [el, setEl] = useState<HTMLAudioElement | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const audioRef = useCallback((n: HTMLAudioElement | null) => { audio.current = n; setEl(n); }, []);
@@ -402,6 +411,21 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     play(id);
   };
   const jump = (d: number) => seek((audio.current?.currentTime ?? 0) + d);
+
+  /** «إغلاق المشغّل» (the ✕ or a swipe on the mini player): stop, let go of the file and
+   *  forget the track as «last played», so the bar does not come back on the next launch.
+   *  Its listening position is kept (resume, «استمعت مؤخراً»). */
+  const closePlayer = () => {
+    const a = audio.current;
+    save(); setPositions(read(POS, {}));
+    // Cleared BEFORE pausing: the pause event saves the place, and must not write the
+    // closed track back into STORE.
+    currentIdRef.current = null;
+    if (a) { a.pause(); a.removeAttribute('src'); delete a.dataset.id; a.load(); }
+    const s = read<Record<string, unknown>>(STORE, {}); delete s.id; delete s.t; write(STORE, s);
+    setSleepAt(null); setCurrentId(null); setPlaying(false); setLoading(false); setFailedId(null);
+    if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch { /* older browsers */ } }
+  };
 
   const onEnded = () => {
     if (currentId) {
@@ -1130,7 +1154,17 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
 
   return (
     <div className="fixed inset-0 z-[60] bg-[#0b0b0f] text-white flex flex-col" dir={isEn ? 'ltr' : 'rtl'} style={{ fontFamily: isEn ? 'Inter, sans-serif' : 'Cairo, sans-serif' }}>
-      <style>{`@keyframes zq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}.zq span{animation:zq .9s ease-in-out infinite;transform-origin:bottom}.zq span:nth-child(2){animation-delay:-.3s}.zq span:nth-child(3){animation-delay:-.6s}@media (prefers-reduced-motion:reduce){.zq span{animation:none}}`}</style>
+      <style>{`@keyframes zq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}.zq span{animation:zq .9s ease-in-out infinite;transform-origin:bottom}.zq span:nth-child(2){animation-delay:-.3s}.zq span:nth-child(3){animation-delay:-.6s}@keyframes zsIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}@keyframes zsUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.zs-logo{animation:zsIn .55s cubic-bezier(.2,.9,.3,1.2) both}.zs-name{animation:zsUp .45s .25s ease-out both}@media (prefers-reduced-motion:reduce){.zq span,.zs-logo,.zs-name{animation:none}}`}</style>
+      {splash !== 'off' && (
+        <div aria-hidden className={`fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0b0b0f] transition-opacity duration-[400ms] ${splash === 'out' ? 'opacity-0 pointer-events-none' : ''}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/zaeer/splash-384.webp" alt="" width={152} height={152} className="zs-logo w-[152px] h-[152px] drop-shadow-[0_0_40px_rgba(245,197,24,0.25)]" />
+          <div className="zs-name mt-5 text-center">
+            <div className="text-3xl font-black leading-none" style={{ fontFamily: 'Cairo, sans-serif' }}>زئير</div>
+            <div className="mt-2 text-xs font-bold tracking-[0.4em] text-[#F5C518]/80" dir="ltr" style={{ fontFamily: 'Inter, sans-serif' }}>ZAEER</div>
+          </div>
+        </div>
+      )}
       <audio
         ref={audioRef}
         preload="metadata"
@@ -1213,7 +1247,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       {/* mini player */}
       {current && !full && (
         <div className="fixed inset-x-0 z-[27] px-2" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom))' }}>
-          <div className="max-w-3xl mx-auto rounded-2xl bg-[#22222c] shadow-2xl overflow-hidden">
+          <SwipeAway onDismiss={closePlayer} className="max-w-3xl mx-auto rounded-2xl bg-[#22222c] shadow-2xl overflow-hidden">
             <div className="flex items-center gap-1 p-2">
               <button type="button" onClick={openFull} aria-label={`${t('فتح المشغّل', 'Open player')}: ${name(current)}`} className="flex-1 min-w-0 flex items-center gap-3 text-start">
                 {cover(current, 160, 'w-11 h-11 rounded-lg shrink-0')}
@@ -1230,9 +1264,10 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
                 {loading && playing ? <Icon name="loader" size={20} spin /> : <Icon name={playing ? 'pause' : 'play'} size={20} />}
               </button>
               <button type="button" onClick={goNext} aria-label={t('التالي', 'Next')} className="w-11 h-11 flex items-center justify-center text-white shrink-0" dir="ltr"><Skip size={24} /></button>
+              <button type="button" onClick={closePlayer} aria-label={t('إغلاق المشغّل', 'Close player')} className="w-9 h-11 flex items-center justify-center text-white/55 hover:text-white shrink-0"><Icon name="close" size={18} /></button>
             </div>
             <MiniProgress el={el} fallback={fallbackDur} />
-          </div>
+          </SwipeAway>
         </div>
       )}
 
@@ -1580,6 +1615,62 @@ function useAudioClock(el: HTMLAudioElement | null, fallback: number) {
     return () => evs.forEach(e => el.removeEventListener(e, u));
   }, [el]);
   return { time: s.t, duration: s.d || fallback, buffered: s.b };
+}
+
+/** The mini player's swipe: sideways (either way) or down, past a third of its width (or a
+ *  quick flick), sends it off and calls `onDismiss`; less springs back. A tap stays a tap —
+ *  the drag starts only after 10px, and the click that ends a drag is swallowed. The bar
+ *  scrolls nothing, so `touch-action: none` costs nothing and keeps the page still. */
+function SwipeAway({ onDismiss, className, children }: { onDismiss: () => void; className?: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const g = useRef<{ x: number; y: number; id: number; dx: number; dy: number; on: boolean; at: number } | null>(null);
+  const swallow = useRef(false);
+  const settle = () => {
+    const b = box.current; if (!b) return;
+    b.style.transition = 'transform .2s ease-out, opacity .2s'; b.style.transform = ''; b.style.opacity = '';
+  };
+  const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    g.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, on: false, at: Date.now() };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const s = g.current; const b = box.current;
+    if (!s || !b || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dx) < 10 && dy < 10) return;
+      s.on = true; s.at = Date.now();
+      try { b.setPointerCapture(e.pointerId); } catch { /* already released */ }
+    }
+    s.dx = dx; s.dy = Math.max(0, dy);
+    const sideways = Math.abs(dx) > s.dy;
+    b.style.transition = 'none';
+    b.style.transform = sideways ? `translateX(${dx}px)` : `translateY(${s.dy}px)`;
+    b.style.opacity = String(1 - Math.min(0.75, sideways ? Math.abs(dx) / b.offsetWidth : s.dy / 90));
+  };
+  const onUp = () => {
+    const s = g.current; g.current = null;
+    const b = box.current;
+    if (!s || !s.on || !b) return;
+    swallow.current = true; setTimeout(() => { swallow.current = false; }, 350);
+    const w = b.offsetWidth || 320;
+    const quick = Date.now() - s.at < 250;
+    const sideways = Math.abs(s.dx) > s.dy;
+    const gone = sideways ? Math.abs(s.dx) > w * 0.33 || (quick && Math.abs(s.dx) > 45) : s.dy > 48 || (quick && s.dy > 24);
+    if (!gone) { settle(); return; }
+    b.style.transition = 'transform .18s ease-in, opacity .18s';
+    b.style.transform = sideways ? `translateX(${Math.sign(s.dx) * w * 1.1}px)` : 'translateY(140%)';
+    b.style.opacity = '0';
+    setTimeout(onDismiss, 180);
+  };
+  return (
+    <div ref={box} className={className} style={{ touchAction: 'none' }}
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
+      onPointerCancel={() => { g.current = null; settle(); }}
+      onClickCapture={e => { if (swallow.current) { e.preventDefault(); e.stopPropagation(); } }}>
+      {children}
+    </div>
+  );
 }
 
 function MiniProgress({ el, fallback }: { el: HTMLAudioElement | null; fallback: number }) {

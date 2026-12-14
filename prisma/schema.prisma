@@ -658,43 +658,43 @@ model Setting {
 /// uploads go to R2, because production Next.js serves only the `public/` files that
 /// existed at BUILD time — a file written there afterwards 404s until the next build.
 model FreeMedia {
-  id            Int                 @id @default(autoincrement())
-  title         String
-  titleEn       String?
-  type          String
-  url           String
-  coverUrl      String?
-  description   String?             @db.Text
-  descriptionEn String?             @db.Text
-  sortOrder     Int                 @default(0)
-  isPublished   Boolean             @default(false)
-  categoryId    Int?
-  category      FreeMediaCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  comments      FreeMediaComment[]
-  reactions     FreeMediaReaction[]
+  id                  Int                 @id @default(autoincrement())
+  title               String
+  titleEn             String?
+  type                String
+  url                 String
+  coverUrl            String?
+  description         String?             @db.Text
+  descriptionEn       String?             @db.Text
+  sortOrder           Int                 @default(0)
+  isPublished         Boolean             @default(false)
+  categoryId          Int?
+  category            FreeMediaCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  comments            FreeMediaComment[]
+  reactions           FreeMediaReaction[]
   /// A drawing's display copy: the original (`url`) is what a member downloads; this is
   /// the compressed one the pages show, so a 6 MB scan does not stall the grid.
-  previewUrl    String?
+  previewUrl          String?
   /// An audio item's waveform: ~120 peaks, 0–100, measured from the file in the admin's
   /// browser at upload. Drawn over the cover like SoundCloud; null when not measured.
-  waveform      Json?
+  waveform            Json?
   /// Read from the file in the admin's browser at upload time; null when unknown.
-  durationSec   Int?
+  durationSec         Int?
   /// The language the item is in (src/lib/content-languages.mjs: ar en ur id de fr es tr).
   /// Null = not set; treated as Arabic. /media filters songs by it.
-  language      String?             @db.VarChar(5)
-  viewCount     Int                 @default(0)
-  downloadCount Int                 @default(0)
-  createdAt     DateTime            @default(now())
+  language            String?             @db.VarChar(5)
+  viewCount           Int                 @default(0)
+  downloadCount       Int                 @default(0)
+  createdAt           DateTime            @default(now())
   /// The item's ONE discussion post in طريق. Its comments and reactions are what /media
   /// shows, so a conversation started on either side is the same conversation. Made when
   /// the admin publishes the item to طريق, or on the first comment/reaction (then dated
   /// to the item's own date so it does not jump to the top of the feed).
   /// SetNull: if the post is deleted in طريق, the next comment makes a new one.
-  discussionPostId    String?     @unique
-  discussionPost      TareeqPost? @relation("MediaDiscussion", fields: [discussionPostId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  discussionPostId    String?             @unique
+  discussionPost      TareeqPost?         @relation("MediaDiscussion", fields: [discussionPostId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   /// Members' طريق posts that carry this item (the official one included).
-  tareeqPosts         TareeqPost[] @relation("MediaPosts")
+  tareeqPosts         TareeqPost[]        @relation("MediaPosts")
   /// When the followers of its category were told about it. Once per item: unpublishing
   /// and publishing again must not notify everyone twice.
   followersNotifiedAt DateTime?
@@ -736,12 +736,12 @@ model FreeMediaReaction {
 /// KIND ('audio' | 'video' | 'image' | 'pdf') so the audio chips never list video shelves.
 /// Deleting one leaves its items uncategorised (SetNull), never deletes them.
 model FreeMediaCategory {
-  id        Int         @id @default(autoincrement())
+  id        Int                       @id @default(autoincrement())
   kind      String
   name      String
   nameEn    String?
-  sortOrder Int         @default(0)
-  createdAt DateTime    @default(now())
+  sortOrder Int                       @default(0)
+  createdAt DateTime                  @default(now())
   items     FreeMedia[]
   follows   FreeMediaCategoryFollow[]
 
@@ -811,23 +811,23 @@ model Book {
 }
 
 model BookSeries {
-  id             String   @id @default(cuid())
-  name           String
-  nameEn         String?
-  slug           String   @unique
-  description    String?  @db.Text
-  descriptionEn  String?  @db.Text
-  cover          String?
-  seriesPrice    Float?
-  seriesPriceUSD Float?
+  id               String   @id @default(cuid())
+  name             String
+  nameEn           String?
+  slug             String   @unique
+  description      String?  @db.Text
+  descriptionEn    String?  @db.Text
+  cover            String?
+  seriesPrice      Float?
+  seriesPriceUSD   Float?
   // How many books ONE language edition will have once fully uploaded (6 or 7). While fewer
   // are published, the language price is prorated so nobody pays in full for a part.
   plannedBookCount Int?
-  language       String?  @default("ar")
-  isPublished    Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  books          Book[]
+  language         String?  @default("ar")
+  isPublished      Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  books            Book[]
 
   @@index([slug])
 }
@@ -1089,13 +1089,13 @@ model ReturnRequest {
 }
 
 model Child {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  birthdate DateTime
-  gender    String?
-  createdAt DateTime @default(now())
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  birthdate       DateTime
+  gender          String?
+  createdAt       DateTime @default(now())
   // The year «يوم ميلاد الابن» was last sent for this child (src/lib/child-birthday.ts),
   // so a cron that runs twice in a day, or a restart, never greets twice.
   lastGreetedYear Int?
@@ -1196,9 +1196,9 @@ model TareeqPost {
   // An item of the media library (/media) carried by the post: the card plays it in place
   // and links to the library. SetNull: deleting the item leaves the post's own words.
   mediaId      Int?
-  media        FreeMedia?   @relation("MediaPosts", fields: [mediaId], references: [id], onDelete: SetNull)
+  media        FreeMedia? @relation("MediaPosts", fields: [mediaId], references: [id], onDelete: SetNull)
   /// Set when this post IS an item's discussion (FreeMedia.discussionPostId).
-  discussionOf FreeMedia?   @relation("MediaDiscussion")
+  discussionOf FreeMedia? @relation("MediaDiscussion")
 
   likes         TareeqLike[]
   comments      TareeqComment[]
@@ -2353,4 +2353,14 @@ model LogoDesign {
   updatedAt   DateTime @updatedAt
 
   @@index([isPublished, sortOrder])
+}
+
+/// Visits counted by the site itself, one row per day (Cairo time). A small beacon from each
+/// page view in a real browser — crawlers run no JavaScript, so they are not counted. Before
+/// this the only visit data was nginx's log on the server. `visitors` counts a browser once
+/// per day. Read by /numbers (src/lib/site-stats.ts).
+model SiteVisitDay {
+  day      String @id @db.VarChar(10)
+  views    Int    @default(0)
+  visitors Int    @default(0)
 }

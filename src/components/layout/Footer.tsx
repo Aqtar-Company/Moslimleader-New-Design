@@ -110,6 +110,7 @@ export default function Footer() {
                 { href: '/land', ar: 'أرض القائد المسلم', en: 'Moslim Leader Land' },
                 { href: '/logo', ar: 'شعار مسلم ليدر للطباعة', en: 'Logo for printing' },
                 { href: '/badge', ar: 'بادج مسلم ليدر', en: 'Moslim Leader badge' },
+                { href: '/numbers', ar: 'أرقام مسلم ليدر', en: 'Moslim Leader in numbers' },
                 { href: '/contact', ar: 'تواصل معنا', en: 'Contact' },
                 { href: '/policy', ar: 'سياسة الخصوصية', en: 'Privacy Policy' },
                 { href: '/delete-data', ar: 'حذف البيانات', en: 'Delete My Data' },

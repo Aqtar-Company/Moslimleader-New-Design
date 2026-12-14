@@ -11,6 +11,7 @@ import Footer from '@/components/layout/Footer';
 import AmeenChat from '@/components/AmeenChat';
 import TypingFlag from '@/components/TypingFlag';
 import NavProgress from '@/components/NavProgress';
+import VisitBeacon from '@/components/VisitBeacon';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog';
@@ -121,6 +122,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <WhatsAppButton />
                       <TypingFlag />
                       <NavProgress />
+                      <VisitBeacon />
                     </ConfirmProvider>
                   </ToastProvider>
                 </WishlistProvider>

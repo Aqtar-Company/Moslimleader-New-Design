@@ -1388,6 +1388,14 @@ Books are protected from download at two levels:
     lock screen and removes the track from `zaeer-state` so it does not reappear on launch;
     its position in `zaeer-pos` is kept. `currentIdRef` is nulled BEFORE the pause, or the
     pause handler saves the closed track straight back.
+  - **Reactions, comments and listens (2026-12-14)** — the SAME ones /media and طريق show
+    (the item's discussion post). `page.tsx` loads `reactionSummaries` + `commentCounts` for
+    every audio and video id (two grouped queries) and passes `social`; the full player and
+    `VideoLayer` show `Engage` (MediaReactions `bar`/`dark`, «التعليقات» → `CommentsSheet`,
+    a layer with `pushLayer`, z-40 so it also sits over a video) and the listen/view count.
+    Rows and Home cards print the count (`listenLabel`: 1.2 ألف استماع). A listen counted in
+    this visit is added locally at once (`viewsAdded`). Reacting/commenting signed out goes to
+    `/login?redirect=/zaeer`.
   - **Launch splash**: the lion (`public/zaeer/splash-384.webp`, 40 KB — not the 460 KB icon)
     over `#0b0b0f` (= manifest `background_color`), rendered in the server HTML, faded after
     ~0.9 s. The worker caches `/zaeer/*.webp` as well as `.png`.

@@ -4,6 +4,9 @@ import { useLang } from '@/context/LanguageContext';
 import { formatDuration, mediaThumbUrl } from '@/lib/free-media-shared';
 import type { PublicMediaCategory, PublicMediaItem } from '@/lib/free-media-query';
 import Icon from '@/components/media/Icon';
+import MediaReactions, { REACTION_EVENT, type Summary } from '@/components/media/MediaReactions';
+import MediaComments from '@/components/media/MediaComments';
+import { useKeyboardInset } from '@/components/media/useKeyboard';
 
 /**
  * زئير — مسلم ليدر's audio, as an app one installs on the phone (PWA, scope /zaeer).
@@ -34,6 +37,9 @@ import Icon from '@/components/media/Icon';
  */
 
 type Item = PublicMediaItem;
+/** An item's reactions (`r`) and comment count (`c`) — the same as /media and طريق show. */
+export type Social = { r: Summary; c: number };
+const NO_REACTIONS: Summary = { counts: {}, total: 0, mine: null };
 type Tab = 'home' | 'fav' | 'video' | 'misc' | number;
 type Repeat = 'off' | 'all' | 'one';
 type Sheet = 'sleep' | 'queue' | 'install' | null;
@@ -91,9 +97,15 @@ async function copyText(text: string): Promise<boolean> {
 const newSeed = () => Math.floor(Math.random() * 233280) + 1;
 /** «مادة» counted the Arabic way: 1 مادة واحدة, 2 مادتان, 3–10 مواد, 11+ مادة. */
 const countAr = (n: number) => (n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتان' : n >= 3 && n <= 10 ? `${n} مواد` : `${n} مادة`);
+/** A listen count, short: 950 · 1.2K / 1.2 ألف · 3M / 3 مليون. */
+function listenLabel(n: number, isEn: boolean): string {
+  const short = (v: number) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10).toString();
+  const num = n < 1000 ? String(n) : n < 1e6 ? (isEn ? `${short(n / 1e3)}K` : `${short(n / 1e3)} ألف`) : (isEn ? `${short(n / 1e6)}M` : `${short(n / 1e6)} مليون`);
+  return isEn ? `${num} ${n === 1 ? 'play' : 'plays'}` : `${num} استماع`;
+}
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(bytes > 100 * 1048576 ? 0 : 1)} MB`;
 
-export default function ZaeerApp({ items, categories, videos = [], videoCategories = [], version }: { items: Item[]; categories: PublicMediaCategory[]; videos?: Item[]; videoCategories?: PublicMediaCategory[]; version: string }) {
+export default function ZaeerApp({ items, categories, videos = [], videoCategories = [], version, social = {} }: { items: Item[]; categories: PublicMediaCategory[]; videos?: Item[]; videoCategories?: PublicMediaCategory[]; version: string; social?: Record<number, Social> }) {
   const { lang, toggleLang } = useLang();
   const isEn = lang === 'en';
   const t = (ar: string, en: string) => (isEn ? en : ar);
@@ -157,6 +169,23 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
   const [dlBytes, setDlBytes] = useState(0);
   const [wifiOnly, setWifiOnly] = useState(false);
   const [installHidden, setInstallHidden] = useState(true);
+  // Reactions, comments and listens — the same numbers /media and طريق show. Reactions are
+  // kept in step through MediaReactions' broadcast; a listen counted in this visit is added
+  // to the server's count at once instead of waiting for the next launch.
+  const [soc, setSoc] = useState<Record<number, Social>>(social);
+  const [viewsAdded, setViewsAdded] = useState<Record<number, number>>({});
+  const [commentsFor, setCommentsFor] = useState<number | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number; s: Summary }>).detail;
+      if (d) setSoc(m => ({ ...m, [d.id]: { r: d.s, c: m[d.id]?.c ?? 0 } }));
+    };
+    window.addEventListener(REACTION_EVENT, on);
+    return () => window.removeEventListener(REACTION_EVENT, on);
+  }, []);
+  const listens = (it: Item) => it.viewCount + (viewsAdded[it.id] ?? 0);
+  const viewed = (id: number) => setViewsAdded(v => ({ ...v, [id]: (v[id] ?? 0) + 1 }));
+  const addComments = (id: number, d: number) => setSoc(m => ({ ...m, [id]: { r: m[id]?.r ?? NO_REACTIONS, c: Math.max(0, (m[id]?.c ?? 0) + d) } }));
   // Launch splash: in the server HTML from the first paint (no flash of the lists before
   // it), held ~0.9s after the app is alive, then faded. Same black as the manifest's
   // background_color, so Android's own launch screen runs straight into it.
@@ -203,6 +232,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('keydown', onKey); };
   }, [popLayer]);
   const openFull = () => { setFull(true); pushLayer(() => setFull(false)); };
+  const openComments = (id: number) => { setCommentsFor(id); pushLayer(() => setCommentsFor(null)); };
   const openSheet = (s: Exclude<Sheet, null>) => { setSheet(s); pushLayer(() => setSheet(null)); };
   const openSearch = () => { setSearchOpen(true); pushLayer(() => setSearchOpen(false)); };
   const openSettings = () => { setSettingsOpen(true); pushLayer(() => setSettingsOpen(false)); };
@@ -457,6 +487,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
     }
     if (!counted.current.has(current.id) && navigator.onLine) {
       counted.current.add(current.id);
+      viewed(current.id);
       void fetch(`/api/media/${current.id}/view`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
     }
   };
@@ -925,6 +956,7 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
             <span className={`block text-[15px] font-bold truncate ${on ? 'text-[#F5C518]' : 'text-white'}`}>{name(it)}</span>
             <span className="block text-xs text-white/60 truncate">
               {opts.showCat && it.category ? `${catName(it.category)} · ` : ''}{formatDuration(it.durationSec) || ''}
+              {listens(it) > 0 && <>{formatDuration(it.durationSec) || (opts.showCat && it.category) ? ' · ' : ''}{listenLabel(listens(it), isEn)}</>}
               {!ok && ` · ${t('غير محمّلة', 'not saved')}`}
             </span>
           </span>
@@ -1001,7 +1033,11 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
             {on && playing && <span className="absolute bottom-2 end-2 w-8 h-8 rounded-full bg-[#0b0b0f]/80 text-[#F5C518] flex items-center justify-center"><Bars /></span>}
           </span>
           <span className={`block mt-2 text-sm font-bold leading-snug line-clamp-2 ${on ? 'text-[#F5C518]' : 'text-white'}`}>{name(it)}</span>
-          {it.category && <span className="block text-[11px] text-white/55 truncate">{catName(it.category)}</span>}
+          {(it.category || listens(it) > 0) && (
+            <span className="block text-[11px] text-white/55 truncate">
+              {it.category ? catName(it.category) : ''}{it.category && listens(it) > 0 ? ' · ' : ''}{listens(it) > 0 ? listenLabel(listens(it), isEn) : ''}
+            </span>
+          )}
         </button>
       </li>
     );
@@ -1299,6 +1335,9 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
                   <Icon name="heart" size={26} fill={liked(current.id) ? 'currentColor' : 'none'} />
                 </button>
               </div>
+              <div className="mt-4">
+                <Engage id={current.id} s={soc[current.id]} listens={listens(current)} kind="audio" isEn={isEn} t={t} onComments={() => openComments(current.id)} />
+              </div>
               {failedId === current.id && (
                 <p className="mt-3 text-xs font-bold text-amber-300 flex items-center gap-2"><Icon name="alert" size={15} />
                   {online ? t('تعذّر تشغيل هذه المادة — اضغط تشغيل للمحاولة مرة أخرى', 'Could not play this track — press play to retry') : t('هذه المادة غير محفوظة على جهازك', 'This track is not saved on your device')}
@@ -1416,7 +1455,14 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
       {/* video */}
       {video && videoById.get(video.id) && (
         <VideoLayer item={videoById.get(video.id)!} list={video.list.map(id => videoById.get(id)).filter((x): x is Item => !!x)}
-          onPick={v => setVideo({ id: v.id, list: video.list })} onClose={popLayer} onShare={v => void share(v)} t={t} name={name} isEn={isEn} />
+          onPick={v => setVideo({ id: v.id, list: video.list })} onClose={popLayer} onShare={v => void share(v)} t={t} name={name} isEn={isEn}
+          social={soc} listens={listens} onViewed={viewed} onComments={openComments} />
+      )}
+
+      {/* comments — over the player or a video */}
+      {commentsFor !== null && (
+        <CommentsSheet id={commentsFor} title={(() => { const it = byId.get(commentsFor) ?? videos.find(v => v.id === commentsFor); return it ? name(it) : ''; })()}
+          count={soc[commentsFor]?.c ?? 0} isEn={isEn} t={t} onClose={popLayer} onCount={d => addComments(commentsFor, d)} />
       )}
 
       {/* settings */}
@@ -1499,9 +1545,10 @@ export default function ZaeerApp({ items, categories, videos = [], videoCategori
 
 // ── the video player ──────────────────────────────────────────────────────────────
 
-function VideoLayer({ item, list, onPick, onClose, onShare, t, name, isEn }: {
+function VideoLayer({ item, list, onPick, onClose, onShare, t, name, isEn, social, listens, onViewed, onComments }: {
   item: Item; list: Item[]; onPick: (v: Item) => void; onClose: () => void; onShare: (v: Item) => void;
   t: (ar: string, en: string) => string; name: (i: Item) => string; isEn: boolean;
+  social: Record<number, Social>; listens: (i: Item) => number; onViewed: (id: number) => void; onComments: (id: number) => void;
 }) {
   const at = list.findIndex(v => v.id === item.id);
   const next = at >= 0 && at < list.length - 1 ? list[at + 1] : null;
@@ -1509,6 +1556,7 @@ function VideoLayer({ item, list, onPick, onClose, onShare, t, name, isEn }: {
   const onPlay = () => {
     if (counted.current.has(item.id) || !navigator.onLine) return;
     counted.current.add(item.id);
+    onViewed(item.id);
     void fetch(`/api/media/${item.id}/view`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
   };
   const poster = mediaThumbUrl(item.coverUrl ?? item.previewUrl, 640) ?? undefined;
@@ -1532,6 +1580,9 @@ function VideoLayer({ item, list, onPick, onClose, onShare, t, name, isEn }: {
               <button type="button" onClick={() => onShare(item)} className="shrink-0 h-11 px-4 rounded-full bg-white/10 text-sm font-bold inline-flex items-center gap-2"><Icon name="share" size={17} />{t('مشاركة', 'Share')}</button>
             </div>
             {desc && <p className="text-[13px] text-white/60 mt-1 leading-relaxed line-clamp-3">{desc}</p>}
+            <div className="mt-3">
+              <Engage id={item.id} s={social[item.id]} listens={listens(item)} kind="video" isEn={isEn} t={t} onComments={() => onComments(item.id)} />
+            </div>
           </div>
           {list.length > 1 && (
             <div className="px-3 mt-5">
@@ -1778,6 +1829,62 @@ function Wave({ el, item, fallback, onSeek, label }: { el: HTMLAudioElement | nu
       </div>
       <div className="flex justify-between text-xs text-white/60 tabular-nums mt-1" aria-hidden>
         <span className={drag != null ? 'text-[#F5C518]' : ''}>{fmt(shown)}</span><span>{duration ? fmt(duration) : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Under the title of what is playing: react (طريق's five), the comments, and how many
+ *  listened / watched. One row, so it sits between the title and the controls. */
+function Engage({ id, s, listens, kind, isEn, t, onComments }: {
+  id: number; s: Social | undefined; listens: number; kind: 'audio' | 'video'; isEn: boolean;
+  t: (ar: string, en: string) => string; onComments: () => void;
+}) {
+  const label = kind === 'video'
+    ? (isEn ? listenLabel(listens, true).replace(/plays?$/, listens === 1 ? 'view' : 'views') : listenLabel(listens, false).replace('استماع', 'مشاهدة'))
+    : listenLabel(listens, isEn);
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <MediaReactions key={id} mediaId={id} initial={s?.r ?? NO_REACTIONS} isEn={isEn} layout="bar" tone="dark" />
+      <button type="button" onClick={onComments}
+        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-white/35 bg-black/25 text-white text-xs font-bold hover:bg-black/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5C518]">
+        <Icon name="comment" size={15} />{t('التعليقات', 'Comments')}
+        {s && s.c > 0 && <span className="tabular-nums text-white/75">{s.c}</span>}
+      </button>
+      {listens > 0 && (
+        <span className="ms-auto inline-flex items-center gap-1 text-xs text-white/55">
+          <Icon name={kind === 'video' ? 'eye' : 'audio'} size={14} />{label}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The comments of one item, in a sheet over the player (or a video). The writer is at the
+ *  top, and the sheet rides the phone's keyboard instead of sitting under it. Reading is
+ *  open; writing asks for an account (MediaComments handles that). */
+function CommentsSheet({ id, title, count, isEn, t, onClose, onCount }: {
+  id: number; title: string; count: number; isEn: boolean;
+  t: (ar: string, en: string) => string; onClose: () => void; onCount: (d: number) => void;
+}) {
+  const kb = useKeyboardInset();
+  return (
+    <div className="fixed inset-0 z-[40] flex items-end justify-center bg-black/60" onClick={onClose} style={{ paddingBottom: kb.inset }}>
+      <div role="dialog" aria-modal="true" aria-label={t('التعليقات', 'Comments')} onClick={e => e.stopPropagation()}
+        className="w-full max-w-md h-[72dvh] bg-[#1c1c24] text-white rounded-t-3xl px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col"
+        style={kb.inset && kb.visibleHeight ? { height: Math.min(kb.visibleHeight - 12, window.innerHeight * 0.72) } : undefined}>
+        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2" aria-hidden />
+        <div className="flex items-center gap-2">
+          <h3 className="flex-1 min-w-0 font-black flex items-center gap-2">
+            <Icon name="comment" size={20} />{t('التعليقات', 'Comments')}
+            {count > 0 && <span className="text-white/50 text-sm font-bold tabular-nums">{count}</span>}
+          </h3>
+          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="w-10 h-10 rounded-full flex items-center justify-center text-white/70 hover:bg-white/10"><Icon name="close" size={20} /></button>
+        </div>
+        {title && <p className="text-xs text-white/50 truncate mb-3">{title}</p>}
+        <div className="flex-1 min-h-0">
+          <MediaComments key={id} mediaId={id} isEn={isEn} tone="dark" inSheet onCount={onCount} />
+        </div>
       </div>
     </div>
   );

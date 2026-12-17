@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { governorates } from '@/lib/shipping';
+import { requirePerm } from '@/lib/permissions';
 
 
 // GET /api/shipping-rates — get all shipping rates
@@ -31,13 +32,16 @@ export async function GET() {
 // PUT /api/shipping-rates — update a rate (admin only)
 export async function PUT(req: NextRequest) {
   try {
-    const { getAuthUser } = await import('@/lib/jwt');
-    const auth = await getAuthUser();
-    if (!auth || auth.role !== 'admin') {
-      return NextResponse.json({ error: 'غير مصرح' }, { status: 403 });
-    }
+    // Staff with the shipping permission may edit too — this used to accept only role 'admin',
+    // so an assistant's save was refused while the page said «تم حفظ السعر».
+    const guard = await requirePerm('shipping.write');
+    if ('response' in guard) return guard.response;
 
     const { governorateId, rate } = await req.json();
+    if (typeof governorateId !== 'string' || !governorates.some(g => g.id === governorateId)
+      || typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0) {
+      return NextResponse.json({ error: 'بيانات غير صحيحة' }, { status: 400 });
+    }
     const updated = await prisma.shippingRate.upsert({
       where: { governorateId },
       create: { governorateId, rate, updatedAt: new Date() },

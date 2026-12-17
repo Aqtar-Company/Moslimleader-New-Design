@@ -49,14 +49,27 @@ export default function ShippingPage() {
   const saveEdit = async (id: string) => {
     const val = parseInt(editVal);
     if (!isNaN(val) && val >= 0) {
-      await fetch('/api/shipping-rates', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ governorateId: id, rate: val }),
-      });
-      setRates(prev => prev.map(r => r.id === id ? { ...r, rate: val } : r));
-      addToast('تم حفظ السعر', 'success');
+      try {
+        const res = await fetch('/api/shipping-rates', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ governorateId: id, rate: val }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          addToast(res.status === 403 ? 'ليس لديك صلاحية تعديل أسعار الشحن' : (d.error || 'لم يُحفظ السعر'), 'error');
+          return;
+        }
+        setRates(prev => prev.map(r => r.id === id ? { ...r, rate: val } : r));
+        addToast('تم حفظ السعر', 'success');
+      } catch {
+        addToast('تعذّر الاتصال — لم يُحفظ السعر', 'error');
+        return;
+      } finally {
+        setEditing(null);
+      }
     }
     setEditing(null);
   };

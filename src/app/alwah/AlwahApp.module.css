@@ -1,0 +1,330 @@
+/* ألواح — a page that feels like the printed boards: warm paper, green frame, one cell per
+   group of words. The Mushaf text uses the KFGQPC Hafs font exactly as published (its licence
+   forbids modifying it, so it is served whole and cached). */
+
+@font-face {
+  font-family: 'AlwahHafs';
+  src: url('/alwah/hafs18.ttf') format('truetype');
+  font-display: block;
+}
+
+.app {
+  --green: #138a36;
+  --green-dark: #0b6b28;
+  --green-soft: #e3f4e6;
+  --yellow: #ffd400;
+  --yellow-soft: #fff6c7;
+  --paper: #fffdf5;
+  --ink: #17301e;
+  --muted: #5d6b60;
+  --line: #d9ccaa;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #fff8e1 0%, #fffdf5 40%);
+  color: var(--ink);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: rgba(255, 248, 225, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(19, 138, 54, 0.12);
+}
+
+.logo { height: 40px; width: auto; }
+
+.surahButton {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+.surahButton:active { transform: scale(0.97); }
+
+.main { max-width: 760px; margin: 0 auto; padding: 12px 12px 32px; }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.navBtn {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--green);
+  color: var(--green);
+}
+.navBtn:disabled { opacity: 0.3; }
+.navBtn:not(:disabled):active { transform: scale(0.94); }
+.title {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+.surahName {
+  font-family: 'AlwahHafs', serif;
+  font-size: clamp(26px, 7vw, 36px);
+  line-height: 1.5;
+  color: var(--green-dark);
+}
+.lawhLabel { font-size: 14px; color: var(--muted); font-weight: 600; }
+
+.save {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #c0392b;
+}
+
+.pages {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.page {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--muted);
+}
+.pageOn { background: var(--yellow); border-color: #e0b800; color: var(--ink); }
+
+.board {
+  container-type: inline-size;
+  background: var(--paper);
+  border: 6px solid var(--green);
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--green-dark), 0 14px 30px rgba(11, 107, 40, 0.18);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.basmala {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  background: var(--yellow-soft);
+  border-bottom: 2px solid var(--line);
+  font-family: 'AlwahHafs', serif;
+  font-size: clamp(22px, 5.4cqi, 34px);
+  line-height: 1.8;
+  color: var(--green-dark);
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 2px solid var(--line);
+  transition: background-color 0.2s;
+}
+.row:last-child { border-bottom: 0; }
+.rowOn { background: #fff3b0; }
+
+.linePlay {
+  flex: none;
+  width: clamp(40px, 9cqi, 54px);
+  display: grid;
+  place-items: center;
+  background: var(--green-soft);
+  color: var(--green);
+  border-inline-end: 2px solid var(--line);
+}
+.rowOn .linePlay { background: var(--yellow); color: var(--ink); }
+
+.cells { flex: 1; display: flex; min-width: 0; }
+
+.cell {
+  flex-basis: 0;
+  min-width: 0;
+  padding: 10px 4px;
+  font-family: 'AlwahHafs', serif;
+  --cell-max: clamp(20px, 5.6cqi, 42px);
+  font-size: var(--cell-max);
+  line-height: 2;
+  text-align: center;
+  color: var(--ink);
+  border-inline-end: 2px dashed rgba(217, 204, 170, 0.8);
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
+  /* Never split a Quran word; a group of words may still wrap between its words. */
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+.cell:last-child { border-inline-end: 0; }
+.cell:active { transform: scale(0.97); }
+.cellOn { background: var(--green); color: #fff; border-radius: 12px; }
+.ayah { font-size: 0.8em; color: var(--green); white-space: nowrap; }
+.cellOn .ayah { color: #fff; }
+
+.hint {
+  margin: 12px 4px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.controls {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+.listen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.big {
+  min-height: 52px;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-weight: 800;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  color: var(--green-dark);
+  border: 2px solid var(--green);
+}
+.big:active { transform: scale(0.98); }
+.bigPrimary { background: var(--green); color: #fff; }
+.stop { grid-column: 1 / -1; background: #c0392b; border-color: #c0392b; color: #fff; }
+
+.repeat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.repeatLabel { font-weight: 700; color: var(--muted); font-size: 15px; }
+.chip {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  font-weight: 800;
+  color: var(--ink);
+  background: #fff;
+}
+.chipOn { background: var(--yellow); border-color: #e0b800; }
+
+.shop {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--green-soft);
+  border: 1px solid rgba(19, 138, 54, 0.2);
+}
+.shop p { font-size: 15px; line-height: 1.6; color: var(--ink); }
+.shopLink {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Surah list */
+.sheetBack {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(15, 30, 20, 0.45);
+}
+.sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 41;
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: #fffdf5;
+  border-radius: 24px 24px 0 0;
+  padding: 16px 14px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+@media (min-width: 800px) {
+  .sheet { inset-inline: auto; left: 50%; transform: translateX(-50%); width: 720px; bottom: 24px; border-radius: 24px; }
+}
+.sheetHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.sheetTitle { font-size: 20px; font-weight: 800; color: var(--green-dark); }
+.close {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; border: 1px solid var(--line);
+}
+.group { margin: 6px 2px 8px; font-weight: 800; color: var(--muted); font-size: 14px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.surahItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  min-height: 64px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid var(--line);
+}
+.surahItemOn { border-color: var(--green); background: var(--green-soft); }
+.surahItemName { font-family: 'AlwahHafs', serif; font-size: 22px; line-height: 1.5; color: var(--green-dark); }
+.surahItemMeta { font-size: 12px; color: var(--muted); font-weight: 600; }
+.savedItem {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; min-height: 48px; border-radius: 12px; background: #fff; border: 1px solid var(--line);
+  margin-bottom: 6px; width: 100%;
+}
+.savedName { font-family: 'AlwahHafs', serif; font-size: 20px; color: var(--green-dark); }
+.removeSaved { width: 40px; height: 40px; display: grid; place-items: center; color: #c0392b; border-radius: 50%; }
+
+/* The narrowest phones (320px): every pixel goes to the words. */
+@container (max-width: 330px) {
+  .cell { padding-inline: 1px; }
+  .linePlay { width: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row, .cell { transition: none; }
+}

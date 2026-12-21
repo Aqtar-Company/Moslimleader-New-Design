@@ -120,6 +120,13 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
       {
+        // ألواح: recordings, Mushaf font and logo. The page asks for them with ?v=N and bumps N
+        // when a file changes, so a month in the browser cache is safe. After the HTML rule for
+        // the same reason as the two rules above.
+        source: '/alwah/:path(.+\\.(?:mp3|ttf|webp|png))',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }],
+      },
+      {
         // Media-library files on disk: written once under a random name, never changed.
         source: '/free-media/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, immutable' }],

@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation';
 
 export default function WhatsAppButton() {
   const pathname = usePathname();
-  if (pathname?.startsWith('/tareeq') || /^(\/en)?\/zaeer(\/|$)/.test(pathname ?? '')) return null;
+  if (pathname?.startsWith('/tareeq') || /^(\/en)?\/(zaeer|alwah)(\/|$)/.test(pathname ?? '')) return null;
   return (
     <a
       href="https://wa.me/201060306803"

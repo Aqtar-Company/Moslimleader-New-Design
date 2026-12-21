@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/shop`,     lastModified: now, changeFrequency: 'daily',  priority: 0.9 },
     { url: `${baseUrl}/library`,  lastModified: now, changeFrequency: 'daily',  priority: 0.9 },
     { url: `${baseUrl}/media`,    lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${baseUrl}/apps`,     lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/alwah`,    lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/salat`,    lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${baseUrl}/hajj`,     lastModified: now, changeFrequency: 'monthly', priority: 0.6 },

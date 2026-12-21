@@ -15,7 +15,10 @@ boards. Juz' Amma (78–114), Al-Fatihah (id 115) and Ayat al-Kursi (id 116), as
 | `public/alwah/audio/basmala.mp3` | the basmala bar |
 | `public/alwah/hafs18.ttf` | KFGQPC HAFS Uthmanic Script v18, **unmodified** (its licence forbids modifying it — no subsetting, no woff2) |
 
-A board («لوح») is 5 lines, as on the printed boards. Ids 115/116 keep the app's numbering so
+A board («لوح») is 5 lines of 4 squares, drawn like the printed boards: green frame, the surah name in
+the app's own frame (`public/alwah/soraframe.svg`), the board number as «١/١٠», a red bookmark (save),
+rows alternating cream/yellow with gold lines, and the ayah mark in gold on the edge of the square that
+ends the ayah. Tap a square to hear it; press and hold (or tap an empty square) to hear the whole line. Ids 115/116 keep the app's numbering so
 the audio folders line up.
 
 ## How the text was made

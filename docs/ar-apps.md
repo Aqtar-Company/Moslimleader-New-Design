@@ -28,6 +28,10 @@ is refused). Nothing is installed.
 | `src/components/ar/` | `ArStage.tsx` (React host), `ArApp.module.css` (shared page styles) |
 | `src/app/hajj/`, `src/app/salat/` | the two pages; step texts and quiz are in the `*App.tsx` files |
 
+`next.config.mjs` CSP must keep `blob:` in `connect-src` (GLTFLoader fetches the embedded textures from
+blob URLs on Chrome/Android; without it every model renders white) and in `worker-src` (MindAR).
+The three apps are listed together on `/apps` («تطبيقات ألعاب مسلم ليدر»), which is what the menu and footer link to.
+
 When any file in `public/ar/` changes, bump `AR_V` in `ArStage.tsx` (it is the `?v=` on every URL;
 `next.config.mjs` caches `/ar/*.{glb,mind,mp3,js,jpg}` for a week).
 

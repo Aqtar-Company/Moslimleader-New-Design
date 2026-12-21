@@ -27,6 +27,22 @@ const cellUrl = (id: number, line: number, cell: number) => `/alwah/audio/${id}/
 const BASMALA_URL = `/alwah/audio/basmala.mp3?v=${AUDIO_V}`;
 
 const letters = (t: string) => t.replace(/[^\u0621-\u064a\u0671]/g, '').length;
+/** The printed boards are a fixed grid: four squares a line, five lines a board. */
+const COLS = 4;
+/** Tap → `tap`, press and hold → `hold` (as in the old app). */
+// Shared across renders: holding a square plays its line, which re-renders the board before the click arrives.
+const hold = { timer: 0, done: false };
+function press(tap: () => void, onHold: () => void) {
+  const clear = () => { window.clearTimeout(hold.timer); hold.timer = 0; };
+  return {
+    onPointerDown: () => { hold.done = false; clear(); hold.timer = window.setTimeout(() => { hold.done = true; onHold(); }, 450); },
+    onPointerUp: clear,
+    onPointerLeave: clear,
+    onPointerCancel: clear,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onClick: () => { clear(); if (hold.done) { hold.done = false; return; } tap(); },
+  };
+}
 const lawhCount = (su: Surah) => Math.ceil(su.lines.length / PER_LAWH);
 /** «٣ آيات» but «١٥ آية»: Arabic counts take the plural only from three to ten. */
 const count = (n: number, one: string, two: string, few: string, many: string) =>
@@ -226,15 +242,10 @@ export default function AlwahApp({ initialId, initialLawh }: { initialId: number
             <Icon d={I.right} />
           </button>
           <div className={s.title}>
-            <h1 className={s.surahName}>{surahTitle(su)}</h1>
             <div className={s.lawhLabel}>
               {pages === 1 ? L('لوح واحد', 'One board') : en ? `Board ${lawh + 1} of ${pages}` : `${lawhName(lawh)} من ${arNum(pages)}`}
             </div>
           </div>
-          <button type="button" className={s.save} onClick={toggleSave} aria-pressed={isSaved}
-            aria-label={isSaved ? L('إزالة اللوح من المحفوظة', 'Remove from saved') : L('حفظ هذا اللوح', 'Save this board')}>
-            <svg width={26} height={26} viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2.2} aria-hidden><path d={I.heart} /></svg>
-          </button>
           <button type="button" className={s.navBtn} onClick={() => go(1)} disabled={lawh >= pages - 1} aria-label={L('اللوح التالي', 'Next board')}>
             <Icon d={I.left} />
           </button>
@@ -252,46 +263,58 @@ export default function AlwahApp({ initialId, initialLawh }: { initialId: number
         )}
 
         <section className={s.board} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label={`${surahTitle(su)} — ${lawhName(lawh)}`}>
+          {/* Like the printed board: board number, bookmark, the surah name in its frame. */}
+          <div className={s.boardHead}>
+            <span className={s.lawhNo} aria-label={en ? `Board ${lawh + 1} of ${pages}` : `${lawhName(lawh)} من ${arNum(pages)}`}>
+              <span>{en ? lawh + 1 : arNum(lawh + 1)}</span>
+              <span>{en ? pages : arNum(pages)}</span>
+            </span>
+            <button type="button" className={`${s.ribbon} ${isSaved ? s.ribbonOn : ''}`} onClick={toggleSave} aria-pressed={isSaved}
+              aria-label={isSaved ? L('إزالة اللوح من المحفوظة', 'Remove from saved') : L('حفظ هذا اللوح', 'Save this board')} />
+            <h1 className={s.surahName}>{surahTitle(su)}</h1>
+          </div>
           {su.basmala && lawh === 0 && (
             <button type="button" className={s.basmala} onClick={() => play([{ url: BASMALA_URL, basmala: true }])}
               style={now?.basmala ? { background: 'var(--yellow)' } : undefined}>
               بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
             </button>
           )}
-          {rows.map((row, k) => {
-            const li = first + k;
-            const rowOn = now?.line === li && now.cell == null;
-            // Crowded lines get a smaller font instead of breaking a word: the letters (plus room
-            // for each cell's padding and ayah number) must fit the board's width.
-            const weight = row.reduce((n, [t, a]) => n + letters(t) + 3 + (a ? 2 : 0), 0);
-            const fontSize = `max(16px, min(var(--cell-max), calc(210cqi / ${weight})))`;
-            return (
-              <div key={li} className={`${s.row} ${rowOn ? s.rowOn : ''}`}>
-                <button type="button" className={s.linePlay} onClick={() => playLine(li)}
-                  aria-label={L(`استمع إلى السطر ${arNum(li + 1)}`, `Listen to line ${li + 1}`)}>
-                  <Icon d={I.speaker} size={22} />
-                </button>
-                <div className={s.cells}>
-                  {row.map(([text, ayah], c) => {
+          <div className={s.grid4}>
+            {Array.from({ length: PER_LAWH }, (_, k) => {
+              const li = first + k;
+              const row = rows[k];
+              const rowOn = !!row && now?.line === li && now.cell == null;
+              return (
+                <div key={k} className={`${s.row} ${rowOn ? s.rowOn : ''}`}>
+                  {Array.from({ length: COLS }, (_, c) => {
+                    const cell = row?.[c];
+                    if (!cell) {
+                      // An empty square still plays its line, so the whole row answers a tap.
+                      return row
+                        ? <button key={c} type="button" className={s.cell} onClick={() => playLine(li)}
+                            aria-label={L(`استمع إلى السطر ${arNum(li + 1)}`, `Listen to line ${li + 1}`)} />
+                        : <div key={c} className={s.cell} />;
+                    }
+                    const [text, ayah] = cell;
                     const on = now?.line === li && now.cell === c;
                     return (
                       <button key={c} type="button" className={`${s.cell} ${on ? s.cellOn : ''}`}
-                        style={{ flexGrow: letters(text) + 2 + (ayah ? 2 : 0), fontSize }}
-                        onClick={() => playCell(li, c)} aria-label={text}>
-                        {text}
-                        {ayah > 0 && <>{' '}<span className={s.ayah}>{arNum(ayah)}</span></>}
+                        aria-label={text}
+                        {...press(() => playCell(li, c), () => playLine(li))}>
+                        <span className={s.words}>{text}</span>
+                        {ayah > 0 && <span className={s.ayah} aria-label={L(`آية ${arNum(ayah)}`, `Ayah ${ayah}`)}>{arNum(ayah)}</span>}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </section>
 
         <p className={s.hint}>
-          {L('اضغط على الكلمة لتسمعها، وعلى زر السماعة لتسمع السطر كاملًا. اسحب اللوح لتنتقل إلى اللوح التالي.',
-            'Tap a word to hear it, or the speaker to hear the whole line. Swipe the board to turn the page.')}
+          {L('اضغط على الكلمة لتسمعها، واضغط عليها مطوّلًا لتسمع السطر كاملًا. اسحب اللوح لتنتقل إلى اللوح التالي.',
+            'Tap a word to hear it; press and hold to hear the whole line. Swipe the board to turn the page.')}
         </p>
 
         <div className={s.controls}>

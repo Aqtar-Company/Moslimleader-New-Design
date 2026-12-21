@@ -273,7 +273,7 @@ export const products: Product[] = [
     nameEn: 'Writing Boards (Alwah)',
     shortDescription: 'لتعليم وتلقي القرآن الكريم',
     shortDescriptionEn: 'For teaching and learning the Holy Quran',
-    description: `<p>ألواح خشبية مميزة لتعليم الأطفال القرآن الكريم بطريقة مبتكرة وممتعة مع تطبيق مجاني على Google Play.</p>
+    description: `<p>ألواح خشبية مميزة لتعليم الأطفال القرآن الكريم بطريقة مبتكرة وممتعة، ومعها تطبيق مجاني يعمل من المتصفح مباشرة.</p>
 <h3>المواصفات</h3>
 <ul>
   <li>عدد 2 لوح خشب سماكة 8mm</li>
@@ -282,8 +282,8 @@ export const products: Product[] = [
   <li>سلوفان نبع</li>
   <li>علبة كرتون مقوى (38.5 × 30 سم)</li>
 </ul>
-<p><strong>التطبيق مجاني على Google Play</strong></p>`,
-    descriptionEn: `<p>Distinctive wooden boards for teaching children the Holy Quran in an innovative and enjoyable way, with a free app on Google Play.</p>
+<p><strong>التطبيق مجاني على <a href="/alwah">moslimleader.com/alwah</a>: يستمع الطفل إلى كل كلمة وكل سطر في اللوح، دون تحميل.</strong></p>`,
+    descriptionEn: `<p>Distinctive wooden boards for teaching children the Holy Quran in an innovative and enjoyable way, with a free app that runs right in the browser.</p>
 <h3>Specifications</h3>
 <ul>
   <li>2 wooden boards, 8mm thick</li>
@@ -292,7 +292,7 @@ export const products: Product[] = [
   <li>Gloss lamination</li>
   <li>Cardboard box (38.5 × 30 cm)</li>
 </ul>
-<p><strong>App is free on Google Play</strong></p>`,
+<p><strong>The free app is at <a href="/en/alwah">moslimleader.com/alwah</a>: children hear every word and every line on the board, no download needed.</strong></p>`,
     price: 350,
     priceUsd: 7,
     category: 'أدوات تعليم القرآن',

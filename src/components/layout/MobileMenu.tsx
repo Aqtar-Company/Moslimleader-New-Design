@@ -43,6 +43,7 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
     { href: '/library',    label: isRtl ? 'المكتبة الرقمية' : 'Library',    icon: 'book' as IconName },
     { href: '/media',      label: isRtl ? 'الوسائط المجانية' : 'Free Media', icon: 'video' as IconName },
     { href: '/zaeer', label: isRtl ? 'زئير — تطبيق الصوتيات' : 'Zaeer — audio app', icon: 'audio' as IconName, logoImg: '/zaeer/icon-48.png?v=2' },
+    { href: '/alwah', label: isRtl ? 'ألواح — تعلّم قراءة جزء عمّ' : "Alwah — learn to read Juz' Amma", icon: 'book' as IconName, logoImg: '/alwah/icon-192.png' },
     { href: '/logo',       label: isRtl ? 'شعار للطباعة'   : 'Logo for printing', icon: 'download' as IconName },
     ...(user ? [{ href: '/membership', label: isRtl ? 'عضوية الأسرة' : 'Family Membership', icon: 'badge' as IconName,
       badge: memberStatus === 'ACTIVE'

@@ -489,6 +489,19 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               </div>
             )}
 
+            {product.slug === 'alwah' && (
+              <Link href={isRtl ? '/alwah' : '/en/alwah'}
+                className="flex items-center gap-3 rounded-2xl border-2 border-[#138a36] bg-[#fff8e1] p-3 hover:bg-[#fff1c2] transition">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/alwah/icon-192.png" alt="" width={48} height={48} className="rounded-xl shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-black text-[#138a36]">{isRtl ? 'جرّب تطبيق ألواح الآن' : 'Try the Alwah app now'}</span>
+                  <span className="block text-sm text-gray-600">{isRtl ? 'مجاني، يعمل من المتصفح دون تحميل' : 'Free, runs in the browser, no download'}</span>
+                </span>
+                <span aria-hidden="true" className="text-2xl text-[#138a36]">{isRtl ? '←' : '→'}</span>
+              </Link>
+            )}
+
             <div className="product-description border-t pt-5 mt-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayDescription) }} />
 
             {product.tags.length > 0 && (

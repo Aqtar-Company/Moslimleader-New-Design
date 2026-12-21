@@ -104,6 +104,7 @@ export default function Footer() {
                 { href: '/library', ar: 'المكتبة الرقمية', en: 'Digital Library' },
                 { href: '/media', ar: 'الوسائط المجانية', en: 'Free Media' },
                 { href: '/zaeer', ar: 'زئير — تطبيق الصوتيات', en: 'Zaeer — audio app' },
+                { href: '/alwah', ar: 'ألواح — تعلّم قراءة جزء عمّ', en: "Alwah — learn Juz' Amma" },
                 { href: '/catalog', ar: '📖 كتالوج المنتجات', en: '📖 Product Catalog' },
                 { href: '/nursery', ar: '🌱 ركن القيم للحضانات', en: '🌱 Values Corner' },
                 { href: '/about', ar: 'من نحن', en: 'About' },

@@ -68,7 +68,7 @@ const SOCIAL = [
 export default function Footer() {
   const { t, isRtl } = useLang();
   const pathname = usePathname();
-  if (pathname?.startsWith('/tareeq') || /^(\/en)?\/(zaeer|alwah)(\/|$)/.test(pathname ?? '')) return null;
+  if (pathname?.startsWith('/tareeq') || /^(\/en)?\/(zaeer|alwah|hajj|salat)(\/|$)/.test(pathname ?? '')) return null;
 
   return (
     <footer className="bg-gray-950 border-t border-white/8 text-gray-400 pt-10 pb-5 mt-16 print:hidden" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -105,6 +105,8 @@ export default function Footer() {
                 { href: '/media', ar: 'الوسائط المجانية', en: 'Free Media' },
                 { href: '/zaeer', ar: 'زئير — تطبيق الصوتيات', en: 'Zaeer — audio app' },
                 { href: '/alwah', ar: 'ألواح — تعلّم قراءة جزء عمّ', en: "Alwah — learn Juz' Amma" },
+                { href: '/salat', ar: 'تعلّم الصلاة بالواقع المعزز', en: 'Learn to Pray (AR)' },
+                { href: '/hajj', ar: 'قصة الحج بالواقع المعزز', en: 'The Hajj Story (AR)' },
                 { href: '/catalog', ar: '📖 كتالوج المنتجات', en: '📖 Product Catalog' },
                 { href: '/nursery', ar: '🌱 ركن القيم للحضانات', en: '🌱 Values Corner' },
                 { href: '/about', ar: 'من نحن', en: 'About' },

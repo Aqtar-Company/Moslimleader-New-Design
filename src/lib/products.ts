@@ -159,7 +159,7 @@ export const products: Product[] = [
   <li>ورق شرح الاستخدام</li>
   <li>قلم White Board</li>
 </ul>
-<p><strong>التطبيقات مجانية على Google Play</strong></p>`,
+<p><strong>التطبيقان مجانيان ويعملان من متصفح الهاتف مباشرة دون تحميل: <a href="/salat">تعلّم الصلاة</a> و<a href="/hajj">قصة الحج</a>.</strong></p>`,
     descriptionEn: `<p>A comprehensive educational set combining an interactive game and Augmented Reality (AR) technology to teach prayer and the Hajj journey.</p>
 <h3>Contents</h3>
 <ul>
@@ -171,7 +171,7 @@ export const products: Product[] = [
   <li>Usage instruction sheet</li>
   <li>White Board marker</li>
 </ul>
-<p><strong>Apps are free on Google Play</strong></p>`,
+<p><strong>Both apps are free and run in the phone browser, nothing to install: <a href="/en/salat">Learn to Pray</a> and <a href="/en/hajj">The Hajj Story</a>.</strong></p>`,
     price: 350,
     priceUsd: 25,
     category: 'الألعاب الورقية وتنمية المهارات',

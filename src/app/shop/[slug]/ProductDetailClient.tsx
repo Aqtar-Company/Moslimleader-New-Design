@@ -502,6 +502,27 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               </Link>
             )}
 
+            {product.slug === 'pray-hajj-game' && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  { href: '/salat', icon: '/ar/salat/icon.png', ar: 'جرّب تطبيق الصلاة الآن', en: 'Try the prayer app now', color: '#1d4f91' },
+                  { href: '/hajj', icon: '/ar/hajj/icon.png', ar: 'جرّب تطبيق قصة الحج الآن', en: 'Try the Hajj Story app now', color: '#0f6b3a' },
+                ].map((app) => (
+                  <Link key={app.href} href={isRtl ? app.href : `/en${app.href}`}
+                    className="flex items-center gap-3 rounded-2xl border-2 bg-[#fff8e1] p-3 hover:bg-[#fff1c2] transition"
+                    style={{ borderColor: app.color }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={app.icon} alt="" width={48} height={48} className="rounded-xl shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-black" style={{ color: app.color }}>{isRtl ? app.ar : app.en}</span>
+                      <span className="block text-sm text-gray-600">{isRtl ? 'بالواقع المعزز من المتصفح، دون تحميل' : 'AR in the browser, no download'}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-2xl" style={{ color: app.color }}>{isRtl ? '←' : '→'}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+
             <div className="product-description border-t pt-5 mt-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayDescription) }} />
 
             {product.tags.length > 0 && (

@@ -1,7 +1,16 @@
 'use client';
 
-// One place for the free web apps: the game companions (/alwah, /salat, /hajj), /zaeer and /tareeq.
-import Link from 'next/link';
+// One place for the free web apps: the game companions (/alwah, /salat, /hajj), /zaeer, Suhuf
+// (app.ibrahimquran.com, a separate site) and /tareeq.
+import NextLink from 'next/link';
+import type { ComponentProps } from 'react';
+
+// Same-site apps go through next/link; Suhuf lives on its own site and opens in a new tab.
+function Link({ href, ...rest }: ComponentProps<typeof NextLink> & { href: string }) {
+  return href.startsWith('http')
+    ? <a href={href} target="_blank" rel="noopener" {...(rest as ComponentProps<'a'>)} />
+    : <NextLink href={href} {...rest} />;
+}
 import { useLang } from '@/context/LanguageContext';
 
 type App = { href: string; icon: string; color: string; ar: string; en: string; textAr: string; textEn: string; shop?: string; gameAr?: string; gameEn?: string };
@@ -31,21 +40,27 @@ const APPS: App[] = [
   {
     href: '/zaeer', icon: '/zaeer/icon-192.png', color: '#b8860b',
     ar: 'زئير', en: 'Zaeer',
-    textAr: 'قصص وأناشيد وصوتيات مسلم ليدر للأطفال والأسرة، تستمع إليها مجانًا وتثبّتها على هاتفك.',
-    textEn: 'Moslim Leader stories, nasheeds and audio for children and families, free to listen and install on your phone.',
+    textAr: 'قصص وأناشيد وصوتيات وفيديوهات مسلم ليدر للأطفال والأسرة، تشاهدها وتستمع إليها مجانًا وتثبّتها على هاتفك.',
+    textEn: 'Moslim Leader stories, nasheeds, audio and videos for children and families, free to watch, listen and install on your phone.',
+  },
+  {
+    href: 'https://app.ibrahimquran.com', icon: '/apps/suhuf.png', color: '#7a1f24',
+    ar: 'صحف', en: 'Suhuf',
+    textAr: 'لحفظ القرآن الكريم بالتكرار: كرّر الآية حتى تحفظها، واقرأ واستمع إلى المصحف كاملًا.',
+    textEn: 'Memorise the Quran by repetition: repeat each ayah until you know it, and read and listen to the whole Mushaf.',
   },
   {
     href: '/tareeq', icon: '/Tareeq-small.png', color: '#1f3a5f',
     ar: 'طريق', en: 'Tareeq',
-    textAr: 'مجتمع مسلم ليدر: شارك تجربتك واترك علامة يهتدي بها غيرك، وتابع وردك من القرآن مع «ختمتي».',
-    textEn: 'The Moslim Leader community: share your experience, and follow your Quran reading with Khatmati.',
+    textAr: 'منصة التواصل الاجتماعي من مسلم ليدر: شارك تجربتك واترك علامة يهتدي بها غيرك.',
+    textEn: 'The Moslim Leader social platform: share your experience and leave a sign that guides others.',
   },
 ];
 
 export default function AppsPage() {
   const { isRtl } = useLang();
   const L = (a: string, e: string) => (isRtl ? a : e);
-  const p = (href: string) => (isRtl ? href : `/en${href}`);
+  const p = (href: string) => (isRtl || href.startsWith('http') ? href : `/en${href}`);
 
   return (
     <main className="max-w-4xl mx-auto px-4 pt-24 pb-12 md:pt-28" dir={isRtl ? 'rtl' : 'ltr'}>

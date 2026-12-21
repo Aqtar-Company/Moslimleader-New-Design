@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import InstallSheet from '@/components/apps/InstallSheet';
 
 export const viewport: Viewport = { themeColor: '#0f6b3a' };
 
 export const metadata: Metadata = {
+  manifest: '/hajj.webmanifest',
   title: 'قصة الحج — بالواقع المعزز',
   description:
     'وجّه كاميرا الهاتف إلى لوحة قصة الحج، فتظهر لك خطوات الحج العشر مجسّمة ومتحركة مع الشرح بالصوت، ثم اختبر نفسك. مرافق للعبة الصلاة وقصة الحج من مسلم ليدر.',
@@ -17,5 +19,10 @@ export const metadata: Metadata = {
 };
 
 export default function HajjLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      <InstallSheet nameEn="The Hajj Story" name="قصة الحج" icon="/apps/hajj-192.png" color="#0f6b3a" />
+    </>
+  );
 }

@@ -1,0 +1,19 @@
+{
+  "id": "/salat",
+  "name": "تعلّم الصلاة — مسلم ليدر",
+  "short_name": "تعلّم الصلاة",
+  "description": "ولد يصلي أمامك خطوة بخطوة بالواقع المعزز.",
+  "start_url": "/salat?source=app",
+  "scope": "/salat",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1d4f91",
+  "background_color": "#1d4f91",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/apps/salat-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/apps/salat-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "categories": ["education", "kids"]
+}

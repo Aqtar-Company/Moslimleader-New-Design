@@ -1,0 +1,19 @@
+{
+  "id": "/alwah",
+  "name": "ألواح — مسلم ليدر",
+  "short_name": "ألواح",
+  "description": "تعلّم قراءة جزء عمّ لوحًا لوحًا.",
+  "start_url": "/alwah?source=app",
+  "scope": "/alwah",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#fff8e1",
+  "background_color": "#fff8e1",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/apps/alwah-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/apps/alwah-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "categories": ["education", "kids"]
+}

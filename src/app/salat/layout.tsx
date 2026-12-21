@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import InstallSheet from '@/components/apps/InstallSheet';
 
 export const viewport: Viewport = { themeColor: '#1d4f91' };
 
 export const metadata: Metadata = {
+  manifest: '/salat.webmanifest',
   title: 'تعلّم الصلاة — بالواقع المعزز',
   description:
     'وجّه كاميرا الهاتف إلى صور لعبة الصلاة أو إلى السجادة، فيظهر لك ولد يصلي أمامك خطوة بخطوة مع الأذكار وتلاوة الفاتحة وقصار السور. مرافق للعبة الصلاة وقصة الحج من مسلم ليدر.',
@@ -17,5 +19,10 @@ export const metadata: Metadata = {
 };
 
 export default function SalatLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      <InstallSheet nameEn="Learn to Pray" name="تعلّم الصلاة" icon="/apps/salat-192.png" color="#1d4f91" />
+    </>
+  );
 }

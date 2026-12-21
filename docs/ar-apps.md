@@ -72,3 +72,11 @@ When any file in `public/ar/` changes, bump `AR_V` in `ArStage.tsx` (it is the `
 | `taslem-8` | sitting, head turns right and left |
 | `stand-up` | sujud → standing (unused) |
 | `1` | sitting hold (unused) |
+
+## Install ("حمّل التطبيق")
+Each card on `/apps` has an install button. For same-site apps it is a full page load of
+`<app>?install=1`; `src/components/apps/InstallSheet.tsx` (mounted in the alwah/salat/hajj
+layouts and in TareeqClient) opens a sheet: Chrome's install dialog where `beforeinstallprompt`
+fired, the Share → Add to Home Screen steps on iPhone, the browser-menu steps elsewhere.
+Manifests: `public/{alwah,salat,hajj}.webmanifest` (icons in `public/apps/*-192/512.png`).
+Zaeer handles `?install=1` itself; Suhuf (another site) shows its own install prompt.

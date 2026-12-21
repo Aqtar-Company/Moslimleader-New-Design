@@ -68,8 +68,8 @@ export default function AppsPage() {
         {L('تطبيقات ألعاب مسلم ليدر', 'Moslim Leader game apps')}
       </h1>
       <p className="mt-3 text-center text-gray-600 leading-relaxed">
-        {L('تطبيقات مجانية تعمل من متصفح الهاتف مباشرة، دون تحميل، وتكمل ألعاب مسلم ليدر.',
-          'Free apps that run in the phone browser, nothing to install, made to go with Moslim Leader games.')}
+        {L('تطبيقات مجانية تعمل من متصفح الهاتف مباشرة، ويمكنك تحميلها على هاتفك لتفتحها من أيقونتها.',
+          'Free apps that run in the phone browser, and you can install them on your phone to open from their icon.')}
       </p>
 
       <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -81,9 +81,23 @@ export default function AppsPage() {
               <span className="text-xl font-black" style={{ color: a.color }}>{L(a.ar, a.en)}</span>
             </Link>
             <p className="mt-3 flex-1 text-gray-700 leading-relaxed">{L(a.textAr, a.textEn)}</p>
-            <Link href={p(a.href)} className="mt-4 rounded-2xl py-3 text-center font-black text-white" style={{ background: a.color }}>
-              {L('افتح التطبيق', 'Open the app')}
-            </Link>
+            <div className="mt-4 flex gap-2">
+              <Link href={p(a.href)} className="flex-1 rounded-2xl py-3 text-center font-black text-white" style={{ background: a.color }}>
+                {L('افتح التطبيق', 'Open')}
+              </Link>
+              {/* A full page load, so the app's own manifest is the one the browser installs. */}
+              <a
+                href={a.href.startsWith('http') ? a.href : `${a.href}?install=1`}
+                {...(a.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl border-2 py-3 text-center font-black"
+                style={{ borderColor: a.color, color: a.color }}
+              >
+                <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                {L('حمّل التطبيق', 'Install')}
+              </a>
+            </div>
             {a.shop && (
               <Link href={p(a.shop)} className="mt-2 text-center text-sm font-bold text-gray-500 hover:underline">
                 {L(a.gameAr ?? '', a.gameEn ?? '')}

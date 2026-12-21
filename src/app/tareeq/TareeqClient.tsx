@@ -13,6 +13,7 @@ import type { TareeqCategoryKey } from '@/lib/tareeq-constants';
 import TareeqSidebar from '@/components/tareeq/TareeqSidebar';
 import TareeqHeader from '@/components/tareeq/TareeqHeader';
 import TareeqPWA, { TareeqInstallBanner } from '@/components/tareeq/TareeqPWA';
+import InstallSheet from '@/components/apps/InstallSheet';
 import { consumeCameraFile } from '@/lib/tareeq-camera-store';
 
 /** The feed's orderings. `foryou` is ranked per reader on the server. */
@@ -1004,6 +1005,7 @@ export default function TareeqClient({ initialPosts, initialCursor }: Props) {
       )}
 
       <TareeqInstallBanner />
+      <InstallSheet name="طريق" nameEn="Tareeq" icon="/Tareeq-small.png" color="#1f3a5f" />
       {showCreate && (
         <TareeqCreateModal
           initialContent={sharePrefill}

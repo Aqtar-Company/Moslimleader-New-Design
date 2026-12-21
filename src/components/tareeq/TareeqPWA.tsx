@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLang } from '@/context/LanguageContext';
 import { useTareeqPush } from '@/hooks/useTareeqPush';
+import { installWanted } from '@/components/apps/InstallSheet';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -214,6 +215,8 @@ export function TareeqInstallBanner() {
   const [visible, setVisible]     = useState(false);
 
   useEffect(() => {
+    // Came from the /apps "install" button: the install sheet is showing instead.
+    if (installWanted()) { setDismissed(true); return; }
     // Suppress for a week after a dismissal (was sessionStorage, so it returned on
     // every new tab — repeatedly interrupting people who already said no).
     try {

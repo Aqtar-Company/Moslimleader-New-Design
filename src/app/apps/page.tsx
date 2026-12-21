@@ -1,10 +1,12 @@
 'use client';
 
-// One place for the free web apps that go with the games: /alwah, /salat, /hajj.
+// One place for the free web apps: the game companions (/alwah, /salat, /hajj), /zaeer and /tareeq.
 import Link from 'next/link';
 import { useLang } from '@/context/LanguageContext';
 
-const APPS = [
+type App = { href: string; icon: string; color: string; ar: string; en: string; textAr: string; textEn: string; shop?: string; gameAr?: string; gameEn?: string };
+
+const APPS: App[] = [
   {
     href: '/alwah', icon: '/alwah/icon-192.png', color: '#138a36', shop: '/shop/alwah',
     ar: 'ألواح', en: 'Alwah',
@@ -25,6 +27,18 @@ const APPS = [
     textAr: 'وجّه الكاميرا إلى لوحة قصة الحج، فتظهر خطوات الحج العشر مجسّمة ومتحركة مع الشرح بالصوت، ثم اختبر نفسك.',
     textEn: 'Point the camera at the Hajj Story board and the ten steps of Hajj appear in 3D with narration, then take a short quiz.',
     gameAr: 'مع لعبة الصلاة وقصة الحج', gameEn: 'Goes with the Prayer & Hajj game',
+  },
+  {
+    href: '/zaeer', icon: '/zaeer/icon-192.png', color: '#b8860b',
+    ar: 'زئير', en: 'Zaeer',
+    textAr: 'قصص وأناشيد وصوتيات مسلم ليدر للأطفال والأسرة، تستمع إليها مجانًا وتثبّتها على هاتفك.',
+    textEn: 'Moslim Leader stories, nasheeds and audio for children and families, free to listen and install on your phone.',
+  },
+  {
+    href: '/tareeq', icon: '/Tareeq-small.png', color: '#1f3a5f',
+    ar: 'طريق', en: 'Tareeq',
+    textAr: 'مجتمع مسلم ليدر: شارك تجربتك واترك علامة يهتدي بها غيرك، وتابع وردك من القرآن مع «ختمتي».',
+    textEn: 'The Moslim Leader community: share your experience, and follow your Quran reading with Khatmati.',
   },
 ];
 
@@ -55,9 +69,11 @@ export default function AppsPage() {
             <Link href={p(a.href)} className="mt-4 rounded-2xl py-3 text-center font-black text-white" style={{ background: a.color }}>
               {L('افتح التطبيق', 'Open the app')}
             </Link>
-            <Link href={p(a.shop)} className="mt-2 text-center text-sm font-bold text-gray-500 hover:underline">
-              {L(a.gameAr, a.gameEn)}
-            </Link>
+            {a.shop && (
+              <Link href={p(a.shop)} className="mt-2 text-center text-sm font-bold text-gray-500 hover:underline">
+                {L(a.gameAr ?? '', a.gameEn ?? '')}
+              </Link>
+            )}
           </div>
         ))}
       </div>

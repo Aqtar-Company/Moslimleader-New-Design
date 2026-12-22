@@ -105,7 +105,8 @@ export default function SalatApp() {
   const L = (a: string, e: string) => (en ? e : a);
   const num = (n: number) => (en ? String(n) : arNum(n));
 
-  const [mode, setMode] = useState<'intro' | 'ar' | 'viewer'>('intro');
+  // Opens straight on the 3D boy; the camera (AR) is one tap away.
+  const [mode, setMode] = useState<'intro' | 'ar' | 'viewer'>('viewer');
   const [step, setStep] = useState(0);
   const [stage, setStage] = useState<ArStageApi | null>(null);
   const [loaded, setLoaded] = useState(false);

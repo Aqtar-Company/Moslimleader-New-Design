@@ -43,6 +43,9 @@ When any file in `public/ar/` changes, bump `AR_V` in `ArStage.tsx` (it is the `
   (WebP textures ≤ 512 px, meshopt). 45 MB → 6 MB for the ten Hajj scenes, 356 KB for the boy.
   Fixes on the way: black unlit planes removed from scenes 3, 4, 7, 8; the black floor under the Mina
   tent recoloured.
+  Exporter bug fixed later: materials were cached by Unity path ID alone, and IDs repeat across asset
+  files, so the pilgrim in scenes 2–10 got the scene's materials (black cloth, Kaaba texture…).
+  Keys now include the asset file; all ten scenes were re-exported.
 - **Targets.** Taken from the apps' Vuforia databases and textures, compiled to `.mind` with MindAR's
   compiler. The Hajj board image in the old app is only 320 px wide; higher-resolution print files would
   make tracking more reliable — recompile `hajj.mind` from them if they become available.

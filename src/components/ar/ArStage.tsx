@@ -4,7 +4,7 @@
 // runtime with webpackIgnore so three.js and MindAR (≈2.8 MB) never enter the site bundle.
 import { useEffect, useRef } from 'react';
 
-export const AR_V = 1;
+export const AR_V = 2;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ArStageApi = {

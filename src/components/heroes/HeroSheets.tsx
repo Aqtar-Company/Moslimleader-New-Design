@@ -42,7 +42,7 @@ export default function HeroSheets({ hero, land, initial }: { hero: Hero; land: 
     </div></div>
   );
   const cols = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5mm' } as const;
-  const events = key || (mine && p.done.timeline) ? hero.timeline : shuffled(hero.timeline, 10);
+  const timed = key || (mine && p.done.timeline);
 
   return (
     <div className="hs pt-28 pb-10" dir={isEn ? 'ltr' : 'rtl'}>
@@ -104,15 +104,19 @@ export default function HeroSheets({ hero, land, initial }: { hero: Hero; land: 
         </Sheet>
 
         {/* 04 — timeline, detective, words */}
-        <Sheet n={4} title={{ ar: 'الخط الزمني', en: 'Timeline' }} sub={{ ar: 'اكتب رقم كل حدث حسب ترتيبه، ثم اكتب سنته.', en: 'Number the events in order, then write the year.' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${events.length},1fr)`, gap: '3mm', borderTop: '1mm solid var(--navy)', paddingTop: '4mm' }}>
-            {events.map(e => { const on = key || (mine && p.done.timeline); return (
+        <Sheet n={4} title={{ ar: 'الخط الزمني', en: 'Timeline' }} sub={{ ar: 'ابدأ من اليمين: اكتب تحت كل رقم الحدث المناسب، ثم اكتب سنته.', en: 'Start from the left: write the right event under each number, then its year.' }}>
+          {/* The numbers are printed and always run in reading order, with an arrow; only the events to choose from are shuffled. */}
+          <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${hero.timeline.length},1fr)`, gap: '3mm', borderTop: '1mm solid var(--navy)', paddingTop: '4mm', marginInlineEnd: '3mm' }}>
+            <span style={{ position: 'absolute', top: '-2.5mm', insetInlineEnd: '-3mm', borderBlock: '2mm solid transparent', borderInlineStart: '4mm solid var(--navy)' }} />
+            {hero.timeline.map((e, i) => (
               <div key={e.id} style={{ textAlign: 'center', fontSize: '10.5pt', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2mm' }}>
-                <span style={{ width: '9mm', height: '9mm', borderRadius: '9mm', border: '.6mm solid var(--navy)', background: '#fff', marginTop: '-9mm', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }} className="ans">{on && hero.timeline.indexOf(e) + 1}</span>
-                <HeroIcon name={e.icon} className="w-9 h-9" /><b style={{ flex: 1 }}>{t(e.title)}</b>
-                <span className="box ans" style={{ width: '100%', minHeight: '9mm', padding: '1mm' }}>{on && t(e.year)}</span>
-              </div>); })}
+                <span style={{ position: 'relative', width: '9mm', height: '9mm', borderRadius: '9mm', background: 'var(--navy)', color: '#fff', marginTop: '-9mm', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
+                {timed ? <><HeroIcon name={e.icon} className="w-9 h-9" /><b style={{ flex: 1 }}>{t(e.title)}</b></> : <span className="box" style={{ width: '100%', height: '17mm', padding: 0 }} />}
+                <span className="box ans" style={{ width: '100%', minHeight: '9mm', padding: '1mm' }}>{timed ? t(e.year) : <span style={{ color: 'var(--gold-ink)', fontWeight: 400, fontSize: '9pt', float: 'inline-start', paddingInlineStart: '1mm' }}>{t({ ar: 'السنة:', en: 'Year:' })}</span>}</span>
+              </div>))}
           </div>
+          {!timed && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5mm 5mm', justifyContent: 'center', fontSize: '10.5pt' }}><b style={{ color: 'var(--maroon)' }}>{t({ ar: 'اختر من هذه الأحداث:', en: 'Choose from these events:' })}</b>
+            {shuffled(hero.timeline, 10).map(e => <span key={e.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '1.5mm' }}><HeroIcon name={e.icon} className="w-5 h-5" />{t(e.title)}</span>)}</div>}
           <div className="box"><Plate icon="search" red l={{ ar: 'المحقّق الصغير', en: 'Little detective' }} />
             <p style={{ textAlign: 'center', marginBottom: '2mm' }}>{t({ ar: 'هل هذا ثابت في كتب التاريخ، أم حكاية مشهورة تحتاج إلى دليل؟', en: 'Established in the history books, or a famous tale that needs evidence?' })}</p>
             {hero.detective.map((d, i) => { const on = key || (mine && p.done.detective); return (

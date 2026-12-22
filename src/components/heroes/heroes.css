@@ -1,0 +1,52 @@
+/* «رحلة بطل» — every rule is scoped under .hj (screens) or .hs (printed sheets).
+   Colours and frames follow the product's own design: navy, old gold, parchment, maroon. */
+.hj,.hs{--navy:#04142E;--navy2:#0C2349;--gold:#C39A4E;--gold2:#E2C07A;--gold-ink:#86621F;--paper:#F6ECDC;--card:#FDF8EE;--maroon:#6E1216;--ink:#14213D;--ok:#2F6B3F;
+  font-family:'Cairo','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)}
+.hj{background:var(--paper) radial-gradient(circle at 15% 10%,#fffaf0 0,transparent 45%)}
+.hj .ttl,.hs .ttl{font-family:'El Messiri','Cairo',sans-serif;font-weight:700;line-height:1.35}
+.hj .frame{position:relative;background:var(--card);border:1.5px solid var(--gold);border-radius:18px;box-shadow:0 0 0 4px var(--card),0 0 0 5px rgba(195,154,78,.45)}
+.hj .plate{background:var(--navy);color:var(--gold2);border:1.5px solid var(--gold);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+.hj .plate.red{background:var(--maroon)}
+.hj .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.6rem 1.4rem;border-radius:12px;font-weight:700;background:var(--navy);color:var(--gold2);transition:background .2s,transform .1s}
+.hj .btn:hover{background:var(--navy2)}.hj .btn:active{transform:scale(.97)}
+.hj .btn.gold{background:var(--gold);color:var(--navy)}.hj .btn.gold:hover{background:var(--gold2)}
+.hj .btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.hj .btn:disabled{opacity:.4;pointer-events:none}
+.hj button:focus-visible,.hj a:focus-visible,.hj input:focus-visible,.hj textarea:focus-visible{outline:3px solid var(--maroon);outline-offset:2px}
+.hj .opt{width:100%;text-align:start;min-height:52px;padding:.7rem 1rem;border-radius:12px;background:#fff;border:1.5px solid #E3D3B4;font-weight:600;transition:border-color .2s,background .2s}
+.hj .opt:hover{border-color:var(--gold)}
+.hj .opt.ok{background:#E9F2E6;border-color:var(--ok);color:#1D4A29}
+.hj .opt.no{background:#F7E9E6;border-color:#D8B1AB;color:#7A4A45}
+.hj .field{width:100%;background:#fff;border:1.5px solid #E3D3B4;border-radius:12px;padding:.7rem 1rem;font-size:16px}
+@keyframes hj-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hj .in{animation:hj-in .4s ease-out both}
+@keyframes hj-shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hj .shake{animation:hj-shake .16s 2}
+@keyframes hj-ping{0%{transform:scale(.8);opacity:.8}100%{transform:scale(2);opacity:0}}
+.hj .ping::before{content:'';position:absolute;inset:0;border-radius:99px;background:var(--gold);animation:hj-ping 1.8s ease-out infinite;z-index:-1}
+@media (prefers-reduced-motion:reduce){.hj *{animation:none!important;transition:none!important}}
+
+/* Cairo draws ﴿ ﴾ as plain brackets. */
+.hj .verse,.hs .verse{font-family:'Amiri Quran','Amiri',serif}
+
+/* ── Printed sheets: A4, sizes in mm so the paper and the preview agree ── */
+.hs{background:#D9D3C7}
+.hs .sheet{width:210mm;height:297mm;position:relative;overflow:hidden;background:var(--navy);margin:0 auto 8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11.5pt;line-height:1.6}
+.hs .paper{position:absolute;inset:6mm;background:var(--paper);border:.5mm solid var(--gold);padding:11mm 10mm 13mm;display:flex;flex-direction:column;gap:5mm}
+.hs .ribbon{position:absolute;top:-6mm;inset-inline-end:9mm;width:25mm;height:36mm;background:var(--navy);color:var(--gold2);clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);text-align:center;padding-top:8mm;z-index:3}
+.hs .box{border:.4mm solid var(--gold);border-radius:3mm;background:var(--card);padding:4mm}
+.hs .plate{display:inline-flex;align-items:center;gap:2.5mm;background:var(--navy);color:var(--gold2);padding:1.2mm 6mm;border:.4mm solid var(--gold);border-radius:2mm;font-weight:700;font-size:13pt}
+.hs .plate.red{background:var(--maroon)}
+.hs .dots{border-bottom:.35mm dotted #8a7a5c;min-height:8.5mm}
+.hs .ans{color:var(--maroon);font-weight:700}
+.hs .no{position:absolute;bottom:2.5mm;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--gold2);border-radius:2mm;padding:.5mm 5mm;font-weight:700;font-size:11pt}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  main~*{display:none!important}
+  .hs{background:#fff;padding:0!important}
+  .hs .bar{display:none!important}
+  .hs .zoom{zoom:1!important}
+  .hs .sheet{margin:0;break-after:page}
+  .hs .sheet:last-child{break-after:auto}
+}

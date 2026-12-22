@@ -104,6 +104,7 @@ export default function Footer() {
                 { href: '/library', ar: 'المكتبة الرقمية', en: 'Digital Library' },
                 { href: '/media', ar: 'الوسائط المجانية', en: 'Free Media' },
                 { href: '/zaeer', ar: 'زئير — تطبيق الصوتيات', en: 'Zaeer — audio app' },
+                { href: '/heroes', ar: 'رحلة بطل', en: 'The Hero’s Journey' },
                 { href: '/apps', ar: 'تطبيقات ألعاب مسلم ليدر', en: 'Moslim Leader game apps' },
                 { href: '/catalog', ar: '📖 كتالوج المنتجات', en: '📖 Product Catalog' },
                 { href: '/nursery', ar: '🌱 ركن القيم للحضانات', en: '🌱 Values Corner' },

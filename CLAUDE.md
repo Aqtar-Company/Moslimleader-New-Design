@@ -1402,6 +1402,25 @@ Books are protected from download at two levels:
   - The installed name is «ZAEER زئير» (manifest `short_name`) so the phone's search finds
     either spelling. `/zaeer?install=1` opens the install sheet; the clean download link for posters is
     `/zaeer/install` (a redirect in next.config.mjs).
+- **«رحلة بطل» — `/heroes` (index) and `/heroes/<slug>` (since 2026-12-22).** A printed product and
+  its interactive twin, from ONE data file per hero (`src/lib/heroes/<hero>.ts`, type in
+  `types.ts`, registered in `index.ts`). Four outputs of the same data: the child's journey
+  (`HeroJourney.tsx`: story + words → the moment → ID card → map → timeline → detective → me →
+  medal), `/heroes/<slug>/print` (five A4 sheets: blank / answer key / the child's own answers,
+  `?v=answers|mine`; saved as PDF by the browser), and `/heroes/<slug>/design` (noindex, for the
+  designers: reviewed text to copy, vector map SVG, what NOT to print, sources).
+  - **The owner's rule: every hero has ONE trait, shown on the cover and proved in the most
+    important moment of their life** (`value` + `moment`; `choices[0]` is what the hero did).
+  - **To add a hero:** copy `tariq.ts`; `node ops/make-hero-map.mjs <slug> <w> <s> <e> <n> <dir>`
+    for the coastline; `cover.webp`, `scene.webp` (NO text in them) and `og.jpg` (1200×630) in
+    `public/heroes/<slug>/`; one line in `index.ts`. No screen changes.
+  - **History rule:** places go on the map by real coordinates; a date the books differ on is
+    written with «نحو»; a famous but unsourced tale (the burnt ships, «أين المفر») is told
+    only in the «detective» stage. The first design images had a wrong birthplace, al-Andalus
+    placed near Libya and the battle before the crossing — never take text from a generated image.
+  - Progress is localStorage only (`ml-hero:<slug>`); nothing a child writes is sent anywhere.
+  - After changing a text, check the print page in BOTH languages: a sheet is a fixed A4 and
+    long text runs under the page number.
 - **`wkhtmltopdf` blocks external HTTP** — never use `<img src="https://...">` in invoice HTML. Always embed images as `data:image/png;base64,...` read from `public/` at generation time.
 
 ## Bugs Fixed (Reference)

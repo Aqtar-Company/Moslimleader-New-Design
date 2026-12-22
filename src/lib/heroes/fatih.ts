@@ -8,23 +8,23 @@ export const fatih: Hero = {
   tagline: l('حين أُغلق البحر، سارت سفنه على البر', 'When the sea was closed, his ships crossed the land'),
   cover: '/heroes/muhammad-al-fatih/cover.webp', scene: '/heroes/muhammad-al-fatih/scene.webp',
   value: {
-    name: l('الهِمّة', 'High ambition'),
-    meaning: l('الهمة هي أن تطلب هدفاً عالياً، وتتعلم وتجتهد حتى تصل إليه.', 'High ambition means choosing a great goal, then learning and working until you reach it.'),
-    verse: { text: 'فَاسْتَبِقُوا الْخَيْرَاتِ', ref: l('سورة البقرة: 148', 'Al-Baqarah 2:148 — “So race to do good.”') },
+    name: l('الإعداد', 'Preparation'),
+    meaning: l('الإعداد هو أن تتعلم وتخطّط وتجهّز ما تحتاجه قبل أن تبدأ.', 'Preparation means learning, planning and getting ready what you need before you begin.'),
+    verse: { text: 'وَأَعِدُّوا لَهُم مَّا اسْتَطَعْتُم مِّن قُوَّةٍ', ref: l('سورة الأنفال: 60', 'Al-Anfal 8:60 — “Prepare for them whatever strength you can.”') },
   },
   moment: {
     title: l('السلسلة التي أغلقت البحر', 'The chain that closed the sea'),
-    situation: l('مرّ أكثر من أسبوعين على حصار القسطنطينية. سلسلة حديد ضخمة تغلق الخليج الذي بجانب المدينة، فلا تستطيع سفن محمد أن تدخل.', 'The siege of Constantinople has lasted more than two weeks. A huge iron chain closes the inlet beside the city, and Muhammad’s ships cannot get in.'),
+    situation: l('استعد محمد سنتين: بنى قلعة على المضيق، وصنع المدافع. لكن سلسلة حديد ضخمة تغلق الخليج الذي بجانب القسطنطينية، فلا تستطيع سفنه أن تدخل.', 'Muhammad has prepared for two years: he built a fortress on the strait and had cannons made. But a huge iron chain closes the inlet beside Constantinople, and his ships cannot get in.'),
     question: l('لو كنت مكان محمد، ماذا تفعل؟', 'If you were Muhammad, what would you do?'),
     choices: [
-      { text: l('أفكر في طريق جديد لم يتوقعه أحد', 'Think of a new way that nobody expects'), reply: l('هذا ما فعله! سوّوا طريقاً على التل، ودهنوا الأخشاب، وسحبوا عشرات السفن فوق البر حتى نزلت خلف السلسلة.', 'That is what he did! They made a road over the hill, greased the logs, and pulled dozens of ships across the land until they were behind the chain.') },
+      { text: l('أضع خطة جديدة، وأجهّز لها كل ما يلزم', 'Make a new plan and prepare everything it needs'), reply: l('هذا ما فعله! سوّوا طريقاً على التل، ودهنوا الأخشاب، وسحبوا عشرات السفن فوق البر حتى نزلت خلف السلسلة.', 'That is what he did! They made a road over the hill, greased the logs, and pulled dozens of ships across the land until they were behind the chain.') },
       { text: l('أرجع إلى بيتي، فالطريق مغلق', 'Go home; the way is closed'), reply: l('أحياناً يُغلق طريق لتبحث عن طريق أذكى. جرّب اختياراً آخر.', 'Sometimes a closed way sends you to look for a cleverer one. Try another choice.') },
-      { text: l('أكرر المحاولة نفسها كل يوم', 'Try exactly the same thing every day'), reply: l('الاجتهاد مهم، لكن الهمة تحتاج إلى تفكير أيضاً. جرّب اختياراً آخر.', 'Effort matters, but high ambition also needs thought. Try another choice.') },
+      { text: l('أكرر المحاولة نفسها كل يوم', 'Try exactly the same thing every day'), reply: l('الاجتهاد مهم، لكنه يحتاج إلى خطة. جرّب اختياراً آخر.', 'Effort matters, but it needs a plan. Try another choice.') },
     ],
-    lesson: l('صاحب الهمة إذا أُغلق أمامه باب، بحث عن باب آخر.', 'When a door closes, a person of high ambition looks for another.'),
+    lesson: l('من أعدّ جيداً وجد طريقاً حين تُغلق الطرق.', 'Those who prepare well find a way when the ways are closed.'),
   },
   facts: [
-    { icon: 'star', label: l('الصفة', 'Trait'), value: l('الهمة', 'High ambition') },
+    { icon: 'star', label: l('الصفة', 'Trait'), value: l('الإعداد', 'Preparation') },
     { icon: 'calendar', label: l('القرن', 'Century'), value: l('التاسع الهجري', '9th century AH') },
     { icon: 'flag', label: l('المكان', 'Place'), value: l('الدولة العثمانية', 'The Ottoman state') },
   ],
@@ -85,7 +85,7 @@ export const fatih: Hero = {
     { text: l('بنى قلعة على المضيق قبل الحصار.', 'He built a fortress on the strait before the siege.'), established: true, why: l('نعم، سنة 1452، وما زالت قائمة في إسطنبول.', 'Yes, in 1452, and it still stands in Istanbul.') },
   ],
   words: [
-    { word: l('همّة', 'High ambition'), meaning: l('الرغبة القوية في هدف عظيم', 'A strong desire for a great goal') },
+    { word: l('إعداد', 'Preparation'), meaning: l('تجهيز ما تحتاجه قبل أن تبدأ', 'Getting ready what you need before you begin') },
     { word: l('حصار', 'Siege'), meaning: l('إحاطة مدينة من كل الجهات', 'Surrounding a city on all sides') },
     { word: l('خليج', 'Inlet'), meaning: l('ماء من البحر يدخل في البر', 'Sea water that reaches into the land') },
     { word: l('أمان', 'Safety'), meaning: l('وعد بعدم الأذى', 'A promise not to harm') },
@@ -100,6 +100,7 @@ export const fatih: Hero = {
   reflection: l('الهدف الكبير يبدأ بطالب مجتهد. تعلّم اليوم ما تحتاجه غداً.', 'A great goal begins with a hard-working student. Learn today what you will need tomorrow.'),
   editorial: [
     l('الخط في التصميم الأول يُقرأ «القانح». الصحيح «الفاتح»: نقطة واحدة على الفاء، ونقطتان على التاء.', 'The lettering must read الفاتح: one dot on fa, two on ta.'),
+    l('الصفة المعتمدة «الإعداد». الرسمة الأصلية مكتوب عليها «الهمة»، فلا بد من تغييرها قبل الطباعة.', 'The approved trait is “Preparation” (الإعداد). The original art still says «الهمة» and must be changed before printing.'),
     l('حديث «لتفتحن القسطنطينية فلنعم الأمير أميرها» مختلف في صحته: صححه الحاكم، وضعّفه الألباني والأرنؤوط. لا يُطبع على المنتج بصيغة الجزم.', 'Scholars disagree on the authenticity of the famous hadith; do not print it as certain.'),
     l('الراية الحمراء بالهلال والنجمة بشكلها المعروف أحدث من زمن الفاتح بقرون. الأفضل راية بلا رمز.', 'The red flag with crescent and star is centuries later; use a plain banner.'),
     l('عدد السفن يُكتب «عشرات»، ولا يُكتب «70» كرقم مؤكد.', 'Write “dozens of ships”, not an exact 70.'),

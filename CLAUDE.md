@@ -1412,7 +1412,8 @@ Books are protected from download at two levels:
   - **The owner's rule: every hero has ONE trait, shown on the cover and proved in the most
     important moment of their life** (`value` + `moment`; `choices[0]` is what the hero did).
   - **The eight (2026-12-22):** Tariq العزم, Abd al-Rahman al-Dakhil النهوض, Salah al-Din النبل, Muhammad
-    al-Fatih الهمة, Samori الإصرار, Orabi الكرامة, Omar al-Mukhtar الثبات, al-Khattabi الصمود. Covers are
+    al-Fatih الإعداد, Samori البِرّ, Orabi الكرامة, Omar al-Mukhtar الثبات, al-Khattabi الاتحاد (no two
+    alike — the owner's rule; the lettered art still carries older words). Covers are
     the owner's art, cropped above the lettering (its Arabic was misspelt on several) and tinted to the
     page's paper; stars were painted out of the Samori and al-Khattabi flags. A place far off
     the map (the Euphrates, Ceylon, Cairo) is clamped to its edge with an arrow (`edge()`), and

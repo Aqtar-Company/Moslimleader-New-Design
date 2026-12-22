@@ -31,13 +31,15 @@ export async function drawMedal(c: HTMLCanvasElement, hero: Hero, child: string,
   text(t({ ar: 'أتمّ رحلة البطل', en: 'This journey was completed by' }), 775, 40, B, '#14213D');
   text(child || t({ ar: 'بطل من أبطال مسلم ليدر', en: 'A Moslim Leader hero' }), 870, 80, T, '#6E1216');
   text(t({ ar: 'وتعلّم منه', en: 'who learned about' }), 945, 38, B, '#14213D');
-  g.beginPath(); g.arc(W / 2, 1105, 112, 0, 7); g.fillStyle = '#C39A4E'; g.fill();
-  g.beginPath(); g.arc(W / 2, 1105, 98, 0, 7); g.fillStyle = '#6E1216'; g.fill();
+  g.beginPath(); g.arc(W / 2, 1108, 132, 0, 7); g.fillStyle = '#C39A4E'; g.fill();
+  g.beginPath(); g.arc(W / 2, 1108, 118, 0, 7); g.fillStyle = '#6E1216'; g.fill();
   g.lineWidth = 3; g.strokeStyle = '#E2C07A'; g.stroke();
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
-    g.beginPath(); g.arc(W / 2 + Math.cos(a) * 128, 1105 + Math.sin(a) * 128, 7, 0, 7); g.fillStyle = '#C39A4E'; g.fill();
+    g.beginPath(); g.arc(W / 2 + Math.cos(a) * 146, 1108 + Math.sin(a) * 146, 6, 0, 7); g.fillStyle = '#C39A4E'; g.fill();
   }
-  text(t(hero.value.name), 1125, 60, T, '#F6ECDC', 170);
-  text(t({ ar: 'رحلة بطل · مسلم ليدر · moslimleader.com', en: 'The Hero’s Journey · Moslim Leader · moslimleader.com' }), 1277, 30, B, '#86621F');
+  // «Rising again» on one line would shrink to nothing: two words take two lines.
+  const trait = t(hero.value.name).split(' ');
+  trait.forEach((w, i) => text(w, 1128 + (i - (trait.length - 1) / 2) * 56, trait.length > 1 ? 50 : 64, T, '#F6ECDC', 206));
+  text(t({ ar: 'رحلة بطل · مسلم ليدر · moslimleader.com', en: 'The Hero’s Journey · Moslim Leader · moslimleader.com' }), 1290, 30, B, '#86621F');
 }

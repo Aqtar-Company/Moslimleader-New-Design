@@ -31,10 +31,6 @@ export default function HeroesIndex({ heroes }: { heroes: Pick<Hero, 'slug' | 'n
               </div>
             </Link>
           ))}
-          <div className="rounded-[18px] border-2 border-dashed border-[var(--gold)] p-8 flex flex-col items-center justify-center text-center gap-3 min-h-48">
-            <HeroIcon name="mountain" className="w-12 h-12 text-[var(--gold-ink)]" />
-            <p className="ttl text-2xl">{t({ ar: 'أبطال آخرون في الطريق', en: 'More heroes are on the way' })}</p>
-          </div>
         </div>
       </div>
     </div>

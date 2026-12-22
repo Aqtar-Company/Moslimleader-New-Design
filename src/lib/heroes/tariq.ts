@@ -198,6 +198,7 @@ export const tariq: Hero = {
     { ar: 'الأندلس على الخريطة هي شبه الجزيرة نفسها (إسبانيا والبرتغال اليوم)، وليست جنوب شرق المتوسط.', en: 'On the map, al-Andalus is the Iberian peninsula.' },
     { ar: 'ترتيب الأحداث: طنجة، ثم العبور، ثم وادي لَكَّة، ثم طليطلة، ثم دمشق. المعركة بعد العبور وليست قبله.', en: 'Order: Tangier, crossing, Wadi Lakka, Toledo, Damascus.' },
     { ar: 'الذي دخل قرطبة هو مُغيث الرومي بإرسال من طارق.', en: 'Córdoba was entered by Mughith al-Rumi, sent by Tariq.' },
+    { ar: 'النسر المرسوم على الشراع في الغلاف الجديد زخرفة من الرسام، ولا نعرف له أصلاً. الأسلم شراع بلا رمز.', en: 'The eagle on the sail is the artist’s invention; a plain sail is safer.' },
     { ar: 'السنوات المكتوب معها «نحو» تبقى معها كلمة «نحو» في التصميم.', en: 'Keep the word “around” wherever a year carries it.' },
   ],
   sources: [

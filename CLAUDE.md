@@ -1411,6 +1411,12 @@ Books are protected from download at two levels:
   designers: reviewed text to copy, vector map SVG, what NOT to print, sources).
   - **The owner's rule: every hero has ONE trait, shown on the cover and proved in the most
     important moment of their life** (`value` + `moment`; `choices[0]` is what the hero did).
+  - **The eight (2026-12-22):** Tariq العزم, Abd al-Rahman al-Dakhil النهوض, Salah al-Din النبل, Muhammad
+    al-Fatih الهمة, Samori العزيمة, Orabi الكرامة, Omar al-Mukhtar الثبات, al-Khattabi الصمود. Covers are
+    the owner's art, cropped above the lettering (its Arabic was misspelt on several) and tinted to the
+    page's paper; stars were painted out of the Samori and al-Khattabi flags. A place far off
+    the map (the Euphrates, Ceylon, Cairo) is clamped to its edge with an arrow (`edge()`), and
+    `station.at` says where a name stands. Land files with a far place are cut with `FOCUS=…`.
   - **To add a hero:** copy `tariq.ts`; `node ops/make-hero-map.mjs <slug> <w> <s> <e> <n> <dir>`
     for the coastline; `cover.webp`, `scene.webp` (NO text in them) and `og.jpg` (1200×630) in
     `public/heroes/<slug>/`; one line in `index.ts`. No screen changes.

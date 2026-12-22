@@ -37,7 +37,7 @@ export interface Hero {
   didYouKnow: L[];
   /** The identity card. `options[0]` is the right answer; the screen shuffles them. */
   identity: { id: string; icon: HeroIconName; label: L; options: L[]; hint: L }[];
-  map: { places: Place[]; full: MapView; /** the printed map: leave room round the places for their names */ print: MapView; stations: { place: string; icon: HeroIconName; view: MapView; choices: string[]; clue: L; year: L; fact: L }[] };
+  map: { places: Place[]; full: MapView; /** the printed map: leave room round the places for their names */ print: MapView; stations: { place: string; icon: HeroIconName; view: MapView; choices: string[]; clue: L; year: L; fact: L; /** where the name stands from its dot on the finished and printed map, in % of its width: [east, south] */ at?: [number, number] }[] };
   /** In the right order. */
   timeline: { id: string; icon: HeroIconName; title: L; year: L }[];
   /** «المحقّق الصغير»: is it established, or only a famous tale? */

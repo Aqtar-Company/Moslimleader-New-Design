@@ -104,7 +104,7 @@ export default function HeroSheets({ hero, land, initial }: { hero: Hero; land: 
         </Sheet>
 
         {/* 04 — timeline, detective, words */}
-        <Sheet n={4} title={{ ar: 'الخط الزمني', en: 'Timeline' }} sub={{ ar: 'اكتب رقم كل حدث حسب ترتيبه، ثم اكتب سنته بالهجري.', en: 'Number the events in order, then write the Hijri year.' }}>
+        <Sheet n={4} title={{ ar: 'الخط الزمني', en: 'Timeline' }} sub={{ ar: 'اكتب رقم كل حدث حسب ترتيبه، ثم اكتب سنته.', en: 'Number the events in order, then write the year.' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${events.length},1fr)`, gap: '3mm', borderTop: '1mm solid var(--navy)', paddingTop: '4mm' }}>
             {events.map(e => { const on = key || (mine && p.done.timeline); return (
               <div key={e.id} style={{ textAlign: 'center', fontSize: '10.5pt', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2mm' }}>

@@ -1,0 +1,118 @@
+import type { Hero } from './types';
+import { l } from './l';
+
+/** 04 — محمد الفاتح. Reviewed 2026-12-22: دراسات حديثة وموسوعات (عبر مقتطفات). حديث «لتفتحن» مختلف في صحته فلا يُجزم به. */
+export const fatih: Hero = {
+  slug: 'muhammad-al-fatih', number: '04', published: true,
+  name: l('محمد الفاتح', 'Muhammad al-Fatih'),
+  tagline: l('حين أُغلق البحر، سارت سفنه على البر', 'When the sea was closed, his ships crossed the land'),
+  cover: '/heroes/muhammad-al-fatih/cover.webp', scene: '/heroes/muhammad-al-fatih/scene.webp',
+  value: {
+    name: l('الهِمّة', 'High ambition'),
+    meaning: l('الهمة هي أن تطلب هدفاً عالياً، وتتعلم وتجتهد حتى تصل إليه.', 'High ambition means choosing a great goal, then learning and working until you reach it.'),
+    verse: { text: 'فَاسْتَبِقُوا الْخَيْرَاتِ', ref: l('سورة البقرة: 148', 'Al-Baqarah 2:148 — “So race to do good.”') },
+  },
+  moment: {
+    title: l('السلسلة التي أغلقت البحر', 'The chain that closed the sea'),
+    situation: l('مرّ أكثر من أسبوعين على حصار القسطنطينية. سلسلة حديد ضخمة تغلق الخليج الذي بجانب المدينة، فلا تستطيع سفن محمد أن تدخل.', 'The siege of Constantinople has lasted more than two weeks. A huge iron chain closes the inlet beside the city, and Muhammad’s ships cannot get in.'),
+    question: l('لو كنت مكان محمد، ماذا تفعل؟', 'If you were Muhammad, what would you do?'),
+    choices: [
+      { text: l('أفكر في طريق جديد لم يتوقعه أحد', 'Think of a new way that nobody expects'), reply: l('هذا ما فعله! سوّوا طريقاً على التل، ودهنوا الأخشاب، وسحبوا عشرات السفن فوق البر حتى نزلت خلف السلسلة.', 'That is what he did! They made a road over the hill, greased the logs, and pulled dozens of ships across the land until they were behind the chain.') },
+      { text: l('أرجع إلى بيتي، فالطريق مغلق', 'Go home; the way is closed'), reply: l('أحياناً يُغلق طريق لتبحث عن طريق أذكى. جرّب اختياراً آخر.', 'Sometimes a closed way sends you to look for a cleverer one. Try another choice.') },
+      { text: l('أكرر المحاولة نفسها كل يوم', 'Try exactly the same thing every day'), reply: l('الاجتهاد مهم، لكن الهمة تحتاج إلى تفكير أيضاً. جرّب اختياراً آخر.', 'Effort matters, but high ambition also needs thought. Try another choice.') },
+    ],
+    lesson: l('صاحب الهمة إذا أُغلق أمامه باب، بحث عن باب آخر.', 'When a door closes, a person of high ambition looks for another.'),
+  },
+  facts: [
+    { icon: 'star', label: l('الصفة', 'Trait'), value: l('الهمة', 'High ambition') },
+    { icon: 'calendar', label: l('القرن', 'Century'), value: l('التاسع الهجري', '9th century AH') },
+    { icon: 'flag', label: l('المكان', 'Place'), value: l('الدولة العثمانية', 'The Ottoman state') },
+  ],
+  story: [
+    { icon: 'sunrise', title: l('أمير صغير', 'A young prince'), text: l('وُلد محمد بن مراد في أدرنة، عاصمة العثمانيين، في 30 مارس 1432 (835 هـ). تعلّم القرآن والعلوم واللغات على يد معلمين كبار، منهم الشيخ آق شمس الدين.', 'Muhammad ibn Murad was born in Edirne, the Ottoman capital, on 30 March 1432 (835 AH). He learned the Quran, sciences and languages from great teachers, among them Sheikh Aq Shams al-Din.') },
+    { icon: 'school', title: l('التدريب في مَغنيسيا', 'Training in Manisa'), text: l('أرسله أبوه إلى مدينة مغنيسيا ليتدرب على إدارة البلاد وهو صغير. جلس على العرش أول مرة وعمره نحو 12 سنة، ثم عاد أبوه إلى الحكم. فأكمل محمد تعلّمه.', 'His father sent him to Manisa to learn to govern while he was still young. He first sat on the throne at about 12, then his father returned to rule, and Muhammad went on learning.') },
+    { icon: 'crown', title: l('سلطان يستعد', 'A sultan prepares'), text: l('صار سلطاناً سنة 1451 وعمره نحو 19 سنة. وكان له هدف كبير: القسطنطينية. بنى قلعة على المضيق في شهور قليلة سنة 1452، وصنع مدافع ضخمة، ودرس كل شيء بعناية.', 'He became sultan in 1451, aged about 19. He had a great goal: Constantinople. In 1452 he built a fortress on the strait in a few months, had huge cannons made, and studied everything with care.') },
+    { icon: 'ship', title: l('السفن تسير على البر', 'Ships cross the land'), text: l('بدأ الحصار في 6 أبريل 1453. أغلق أهل المدينة الخليج بسلسلة حديد، فسحب جنوده عشرات السفن فوق التل ليلاً، على أخشاب مدهونة، وأنزلوها خلف السلسلة.', 'The siege began on 6 April 1453. The city had closed its inlet with an iron chain, so by night his men pulled dozens of ships over the hill on greased logs and launched them behind it.') },
+    { icon: 'castle', title: l('يوم الفتح', 'The day of the conquest'), text: l('في 29 مايو 1453 (20 جمادى الأولى 857 هـ) دخل المدينة وعمره 21 سنة، فعُرف بالفاتح. أعطى الأمان لمن بقي من أهلها، وجعلها عاصمته، وعمرت المدينة من جديد.', 'On 29 May 1453 (20 Jumada I 857 AH) he entered the city, aged 21, and became known as al-Fatih, “the Conqueror”. He gave safety to those who remained, made it his capital, and it came to life again.') },
+    { icon: 'book', title: l('بنّاء ومحب للعلم', 'A builder who loved learning'), text: l('بنى المدارس والمساجد وجمع العلماء، وضمّ سينوب وطرابزون على البحر الأسود سنة 1461. تُوفي في 3 مايو 1481 (886 هـ) وهو في طريقه مع جيشه.', 'He built schools and mosques, gathered scholars, and took Sinop and Trabzon on the Black Sea in 1461. He died on 3 May 1481 (886 AH), on the road with his army.') },
+  ],
+  didYouKnow: [
+    l('كان عمره 21 سنة فقط يوم الفتح.', 'He was only 21 on the day of the conquest.'),
+    l('استمر الحصار 53 يوماً.', 'The siege lasted 53 days.'),
+    l('ما زالت القلعة التي بناها على المضيق قائمة في إسطنبول، واسمها «روملي حصار».', 'The fortress he built on the strait still stands in Istanbul: Rumeli Hisarı.'),
+  ],
+  identity: [
+    { id: 'name', icon: 'user', label: l('الاسم', 'Name'), options: [l('محمد بن مراد', 'Muhammad ibn Murad'), l('يوسف بن أيوب', 'Yusuf ibn Ayyub'), l('عبد الرحمن بن معاوية', 'Abd al-Rahman ibn Mu’awiya')], hint: l('أبوه السلطان مراد الثاني.', 'His father was Sultan Murad II.') },
+    { id: 'title', icon: 'crown', label: l('اللقب', 'Known as'), options: [l('الفاتح', 'Al-Fatih, the Conqueror'), l('الداخل', 'Al-Dakhil'), l('أسد الصحراء', 'Lion of the Desert')], hint: l('ماذا نسمي من يفتح مدينة؟', 'What do we call someone who conquers a city?') },
+    { id: 'place', icon: 'flag', label: l('المكان', 'Place'), options: [l('الأناضول والبلقان', 'Anatolia and the Balkans'), l('المغرب والأندلس', 'The Maghreb and al-Andalus'), l('ليبيا', 'Libya')], hint: l('تركيا اليوم وما حولها.', 'Today’s Türkiye and its surroundings.') },
+    { id: 'era', icon: 'calendar', label: l('الفترة الزمنية', 'Era'), options: [l('الدولة العثمانية', 'The Ottoman state'), l('الدولة الأموية', 'The Umayyad state'), l('الدولة الأيوبية', 'The Ayyubid state')], hint: l('عاصمتها كانت أدرنة ثم إسطنبول.', 'Its capital was Edirne, then Istanbul.') },
+    { id: 'birth', icon: 'sunrise', label: l('الميلاد', 'Born'), options: [l('1432 م، أدرنة', '1432, Edirne'), l('1132 م، تكريت', '1132, Tikrit'), l('1832 م، القاهرة', '1832, Cairo')], hint: l('قبل الفتح بـ21 سنة.', '21 years before the conquest.') },
+    { id: 'death', icon: 'moon', label: l('الوفاة', 'Died'), options: [l('1481 م', '1481'), l('1453 م', '1453'), l('1581 م', '1581')], hint: l('عاش 49 سنة.', 'He lived 49 years.') },
+    { id: 'deed', icon: 'trophy', label: l('أشهر إنجاز', 'Greatest deed'), options: [l('فتح القسطنطينية', 'Conquered Constantinople'), l('استرد القدس', 'Won back Jerusalem'), l('عبر إلى الأندلس', 'Crossed to al-Andalus')], hint: l('فكّر في سنة 1453.', 'Think of 1453.') },
+  ],
+  map: {
+    full: { lon: 33.4, lat: 40, span: 17 }, print: { lon: 33.4, lat: 40, span: 19 },
+    places: [
+      { id: 'edirne', name: l('أدرنة', 'Edirne'), lon: 26.56, lat: 41.68, side: 'top' },
+      { id: 'bursa', name: l('بورصة', 'Bursa'), lon: 29.06, lat: 40.18, side: 'bottom' },
+      { id: 'manisa', name: l('مَغنيسيا', 'Manisa'), lon: 27.43, lat: 38.61, side: 'bottom' },
+      { id: 'ankara', name: l('أنقرة', 'Ankara'), lon: 32.85, lat: 39.93, side: 'bottom' },
+      { id: 'constantinople', name: l('القسطنطينية', 'Constantinople'), lon: 28.97, lat: 41.01, side: 'top' },
+      { id: 'sinop', name: l('سينوب', 'Sinop'), lon: 35.15, lat: 42.02, side: 'top' },
+      { id: 'trabzon', name: l('طرابزون', 'Trabzon'), lon: 39.72, lat: 41, side: 'top' },
+      { id: 'konya', name: l('قونية', 'Konya'), lon: 32.48, lat: 37.87, side: 'bottom' },
+    ],
+    stations: [
+      { place: 'edirne', icon: 'sunrise', view: { lon: 28.5, lat: 40.2, span: 8 }, choices: ['edirne', 'bursa', 'manisa'], at: [2, -10], clue: l('تبدأ الرحلة في عاصمة العثمانيين القديمة، في أقصى الشمال الغربي.', 'The journey starts in the old Ottoman capital, far in the north-west.'), year: l('1432 م', '1432'), fact: l('أدرنة! هنا وُلد، وهنا صُنع المدفع الكبير.', 'Edirne! He was born here, and the great cannon was made here.') },
+      { place: 'manisa', icon: 'school', view: { lon: 28.5, lat: 40.2, span: 8 }, choices: ['manisa', 'bursa', 'constantinople'], at: [4, 10], clue: l('إلى الجنوب، قرب بحر إيجة: المدينة التي تدرّب فيها على الحكم.', 'South, near the Aegean Sea: the city where he learned to govern.'), year: l('قبل 1451 م', 'before 1451'), fact: l('مَغنيسيا! تعلّم هنا قبل أن يصير سلطاناً.', 'Manisa! He learned here before becoming sultan.') },
+      { place: 'constantinople', icon: 'castle', view: { lon: 28.9, lat: 40.7, span: 5 }, choices: ['constantinople', 'bursa'], at: [7, -8], clue: l('المدينة الكبيرة على المضيق بين بحرين.', 'The great city on the strait between two seas.'), year: l('29 مايو 1453 م', '29 May 1453'), fact: l('القسطنطينية، وهي إسطنبول اليوم! صارت عاصمته.', 'Constantinople, today’s Istanbul! It became his capital.') },
+      { place: 'sinop', icon: 'ship', view: { lon: 33.4, lat: 40, span: 17 }, choices: ['sinop', 'ankara', 'trabzon'], at: [3, -10], clue: l('ميناء على البحر الأسود، في منتصف الساحل الشمالي.', 'A port on the Black Sea, halfway along the northern coast.'), year: l('1461 م', '1461'), fact: l('سينوب! ومنها أكمل الطريق شرقاً.', 'Sinop! From here he went on eastwards.') },
+      { place: 'trabzon', icon: 'flag', view: { lon: 33.4, lat: 40, span: 17 }, choices: ['trabzon', 'konya', 'ankara'], at: [-4, 9], clue: l('أكمل شرقاً على ساحل البحر الأسود حتى آخر محطة.', 'Go on east along the Black Sea coast to the last stop.'), year: l('أغسطس 1461 م', 'August 1461'), fact: l('طرابزون! دخلها في 15 أغسطس 1461.', 'Trabzon! He entered it on 15 August 1461.') },
+    ],
+  },
+  timeline: [
+    { id: 'birth', icon: 'sunrise', title: l('وُلد في أدرنة', 'Born in Edirne'), year: l('1432 م', '1432') },
+    { id: 'sultan', icon: 'crown', title: l('صار سلطاناً', 'Became sultan'), year: l('1451 م', '1451') },
+    { id: 'fort', icon: 'mountain', title: l('بنى قلعة على المضيق', 'Built a fortress on the strait'), year: l('1452 م', '1452') },
+    { id: 'fath', icon: 'castle', title: l('فتح القسطنطينية', 'Conquered Constantinople'), year: l('1453 م', '1453') },
+    { id: 'trabzon', icon: 'flag', title: l('دخل طرابزون', 'Entered Trabzon'), year: l('1461 م', '1461') },
+  ],
+  detective: [
+    { text: l('سارت سفنه فوق البر حتى نزلت خلف السلسلة.', 'His ships crossed the land and came down behind the chain.'), established: true, why: l('نعم. ذكرها شهود كانوا داخل المدينة وخارجها.', 'Yes. Witnesses inside and outside the city recorded it.') },
+    { text: l('نعرف عدد السفن بالضبط: 70 سفينة.', 'We know the exact number: 70 ships.'), established: false, why: l('الأعداد في الكتب مختلفة، نحو 60 إلى 80. لذلك نقول «عشرات السفن».', 'The books differ, from about 60 to 80. So we say “dozens of ships”.') },
+    { text: l('كان عمره 21 سنة يوم الفتح.', 'He was 21 on the day of the conquest.'), established: true, why: l('نعم. وُلد في مارس 1432، والفتح في مايو 1453.', 'Yes. Born in March 1432; the conquest was in May 1453.') },
+    { text: l('أول من رفع الراية على السور جندي اسمه حسن.', 'A soldier named Hasan was the first to raise the flag on the wall.'), established: false, why: l('قصة مشهورة جداً، لكنها جاءت في نص كُتب بعد الفتح بأكثر من مئة سنة.', 'A very famous story, but it comes from a text written more than a hundred years after the event.') },
+    { text: l('بنى قلعة على المضيق قبل الحصار.', 'He built a fortress on the strait before the siege.'), established: true, why: l('نعم، سنة 1452، وما زالت قائمة في إسطنبول.', 'Yes, in 1452, and it still stands in Istanbul.') },
+  ],
+  words: [
+    { word: l('همّة', 'High ambition'), meaning: l('الرغبة القوية في هدف عظيم', 'A strong desire for a great goal') },
+    { word: l('حصار', 'Siege'), meaning: l('إحاطة مدينة من كل الجهات', 'Surrounding a city on all sides') },
+    { word: l('خليج', 'Inlet'), meaning: l('ماء من البحر يدخل في البر', 'Sea water that reaches into the land') },
+    { word: l('أمان', 'Safety'), meaning: l('وعد بعدم الأذى', 'A promise not to harm') },
+  ],
+  challenge: [
+    { icon: 'target', text: l('كتبت هدفاً كبيراً أريد الوصول إليه.', 'I wrote down a big goal I want to reach.') },
+    { icon: 'book', text: l('تعلمت شيئاً جديداً يقرّبني من هدفي.', 'I learned something new that brings me closer to it.') },
+    { icon: 'search', text: l('وجدت حلاً جديداً لمشكلة قديمة.', 'I found a new answer to an old problem.') },
+    { icon: 'clock', text: l('استعددت قبل أن أبدأ.', 'I prepared before I began.') },
+    { icon: 'trophy', text: l('أتقنت عملاً ولم أكتفِ بالقليل.', 'I did a job really well, not just well enough.') },
+  ],
+  reflection: l('الهدف الكبير يبدأ بطالب مجتهد. تعلّم اليوم ما تحتاجه غداً.', 'A great goal begins with a hard-working student. Learn today what you will need tomorrow.'),
+  editorial: [
+    l('الخط في التصميم الأول يُقرأ «القانح». الصحيح «الفاتح»: نقطة واحدة على الفاء، ونقطتان على التاء.', 'The lettering must read الفاتح: one dot on fa, two on ta.'),
+    l('حديث «لتفتحن القسطنطينية فلنعم الأمير أميرها» مختلف في صحته: صححه الحاكم، وضعّفه الألباني والأرنؤوط. لا يُطبع على المنتج بصيغة الجزم.', 'Scholars disagree on the authenticity of the famous hadith; do not print it as certain.'),
+    l('الراية الحمراء بالهلال والنجمة بشكلها المعروف أحدث من زمن الفاتح بقرون. الأفضل راية بلا رمز.', 'The red flag with crescent and star is centuries later; use a plain banner.'),
+    l('عدد السفن يُكتب «عشرات»، ولا يُكتب «70» كرقم مؤكد.', 'Write “dozens of ships”, not an exact 70.'),
+    l('لا يُكتب أن المدينة دخلت بلا أذى. عند الأطفال نكتفي بأنه أعطى الأمان لمن بقي.', 'Do not claim that nobody was harmed; say he gave safety to those who remained.'),
+  ],
+  sources: [
+    { claim: 'الميلاد بأدرنة 30 مارس 1432، والوفاة 3 مايو 1481', certainty: 'agreed', from: 'Mehmed II، ويكيبيديا الإنجليزية، ومصادرها.' },
+    { claim: 'الحصار من 6 أبريل إلى 29 مايو 1453، 53 يوماً', certainty: 'agreed', from: 'Fall of Constantinople، ويكيبيديا الإنجليزية، وWorld History Encyclopedia.' },
+    { claim: 'نقل السفن براً ليلة 22 أبريل', certainty: 'agreed', from: 'الحدث متفق عليه. العدد مختلف فيه: نحو 60 إلى 80.' },
+    { claim: 'بناء روملي حصار 1452', certainty: 'agreed', from: 'Rumelihisarı، وWorld History Encyclopedia: اكتمل في 31 أغسطس 1452.' },
+    { claim: 'سينوب ثم طرابزون، 15 أغسطس 1461', certainty: 'agreed', from: 'Siege of Trebizond، ويكيبيديا الإنجليزية.' },
+    { claim: 'الجلوس الأول على العرش وعمره نحو 12', certainty: 'agreed', from: 'حكم أول بين 1444 و1446، ثم الثاني من 1451.' },
+    { claim: 'حديث «فلنعم الأمير أميرها»', certainty: 'disputed', from: 'إسلام ويب، فتوى 415672، والإسلام سؤال وجواب 330117.' },
+    { claim: 'قصة حسن ورفع الراية', certainty: 'disputed', from: 'ترد في النسخة الموسّعة من تاريخ سفرانتزس، وهي من القرن السادس عشر.' },
+  ],
+};

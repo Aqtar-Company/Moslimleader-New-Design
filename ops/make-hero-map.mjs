@@ -5,6 +5,9 @@
  *   node ops/make-hero-map.mjs <hero-slug> <west> <south> <east> <north> /tmp/geo
  *   e.g. tariq-ibn-ziyad -14 30 8 46
  *
+ * A map that also shows a far place (exile in Ceylon) stays light with a focus box: full detail
+ * inside it, a coarse coast outside — FOCUS=28,28,35,33 node ops/make-hero-map.mjs …
+ *
  * Writes src/lib/heroes/maps/<slug>.json. Units are "Mercator degrees": x = longitude,
  * y = -mercatorLat(latitude) in degrees — the same as mapPoint() in src/lib/heroes/geo.ts,
  * so a place is put on the map from its real coordinates and nothing is placed by eye.
@@ -46,10 +49,25 @@ const clip = ring => {
 const cutX = (a, b, x) => [x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])];
 const cutY = (a, b, y) => [a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]), y];
 
+const focus = process.env.FOCUS?.split(',').map(Number);
+/** Drops points closer together than the eye can tell, and islands too small to see. */
+const thin = ring => {
+  if (!focus) return ring;
+  const near = ([x, y]) => x >= focus[0] && x <= focus[2] && y <= -merc(focus[1]) && y >= -merc(focus[3]);
+  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (size < (ring.some(near) ? .03 : .4)) return [];
+  let last = null;
+  return ring.filter(p => {
+    if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < (near(p) ? .012 : .12)) return false;
+    last = p; return true;
+  });
+};
+
 const polys = feature(topo, topo.objects.land).features.flatMap(f =>
   f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
 const d = polys.flat().map(r => clip(r.slice(0, -1).map(([lon, lat]) => [lon, -merc(Math.max(-85, Math.min(85, lat)))])))
-  .filter(r => r.length > 3)
+  .map(thin).filter(r => r.length > 3)
   .map(r => 'M' + r.map(p => `${+p[0].toFixed(3)} ${+p[1].toFixed(3)}`).filter((p, i, a) => p !== a[i - 1]).join('L') + 'Z').join('');
 
 const out = path.resolve('src/lib/heroes/maps', `${slug}.json`);

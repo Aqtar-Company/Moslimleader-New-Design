@@ -8,8 +8,8 @@ export const samori: Hero = {
   tagline: l('خرج ليحرّر أمّه، فصار قائد أمّة', 'He set out to free his mother and became the leader of a people'),
   cover: '/heroes/samori-ture/cover.webp', scene: '/heroes/samori-ture/scene.webp',
   value: {
-    name: l('العزيمة', 'Determination'),
-    meaning: l('العزيمة هي أن تصبر على طريق طويل حتى تصل إلى ما وعدت به.', 'Determination means being patient on a long road until you do what you promised.'),
+    name: l('الإصرار', 'Perseverance'),
+    meaning: l('الإصرار هو أن تصبر على طريق طويل حتى تصل إلى ما وعدت به.', 'Perseverance means staying patient on a long road until you do what you promised.'),
     verse: { text: 'وَاصْبِرْ عَلَىٰ مَا أَصَابَكَ إِنَّ ذَٰلِكَ مِنْ عَزْمِ الْأُمُورِ', ref: l('سورة لقمان: 17', 'Luqman 31:17 — “Be patient over what befalls you; that takes true determination.”') },
   },
   moment: {
@@ -21,10 +21,10 @@ export const samori: Hero = {
       { text: l('أنسى الأمر وأرجع إلى تجارتي', 'Forget it and go back to trading'), reply: l('هل ينسى أحد أمّه؟ ساموري لم يترك أمّه. جرّب اختياراً آخر.', 'Could anyone forget their mother? Samori did not leave her. Try another choice.') },
       { text: l('أهجم وحدي الليلة', 'Attack alone tonight'), reply: l('الشجاعة وحدها لا تكفي. اختار ساموري الطريق الطويل. جرّب اختياراً آخر.', 'Courage alone is not enough. Samori chose the long road. Try another choice.') },
     ],
-    lesson: l('العزيمة صبر طويل من أجل من تحب.', 'Determination is long patience for the sake of those you love.'),
+    lesson: l('الإصرار صبر طويل من أجل من تحب.', 'Perseverance is long patience for the sake of those you love.'),
   },
   facts: [
-    { icon: 'star', label: l('الصفة', 'Trait'), value: l('العزيمة', 'Determination') },
+    { icon: 'star', label: l('الصفة', 'Trait'), value: l('الإصرار', 'Perseverance') },
     { icon: 'calendar', label: l('القرن', 'Century'), value: l('التاسع عشر الميلادي', '19th century') },
     { icon: 'flag', label: l('المكان', 'Place'), value: l('غرب أفريقيا', 'West Africa') },
   ],
@@ -86,7 +86,7 @@ export const samori: Hero = {
     { text: l('تُوفي في المنفى في الجابون.', 'He died in exile in Gabon.'), established: true, why: l('نعم، في 2 يونيو 1900.', 'Yes, on 2 June 1900.') },
   ],
   words: [
-    { word: l('عزيمة', 'Determination'), meaning: l('صبر طويل حتى تصل إلى هدفك', 'Long patience until you reach your goal') },
+    { word: l('إصرار', 'Perseverance'), meaning: l('صبر طويل حتى تصل إلى هدفك', 'Long patience until you reach your goal') },
     { word: l('منفى', 'Exile'), meaning: l('مكان بعيد يُجبَر الإنسان على العيش فيه', 'A far place where someone is forced to live') },
     { word: l('عاصمة', 'Capital'), meaning: l('أهم مدينة في الدولة', 'The most important city of a state') },
     { word: l('يفاوض', 'Negotiate'), meaning: l('يتكلم مع خصمه ليصل إلى حل', 'To talk with an opponent to find a solution') },
@@ -102,7 +102,7 @@ export const samori: Hero = {
   editorial: [
     l('الاسم في التصميم الأول مكتوب «ساموري نوري». الصحيح «ساموري توري» بالتاء.', 'The lettering must read ساموري توري, with a ta.'),
     l('الراية الحمراء بنجمة خماسية تشبه علم المغرب الحديث، ولا نعرف لها أصلاً في دولة ساموري. تُرسم راية بلا رمز.', 'The red flag with a five-pointed star resembles modern Morocco’s; use a plain banner.'),
-    l('«العزيمة» قريبة جداً من صفة طارق «العزم». حتى لا يتكرر المعنى، شُرحت هنا بالصبر الطويل. ويمكن استبدالها بـ«الإصرار».', 'This trait is very close to Tariq’s “resolve”; here it is explained as long patience.'),
+    l('الصفة المعتمدة «الإصرار». الرسمة الأصلية مكتوب عليها «العزيمة»، فلا بد من تغييرها قبل الطباعة حتى لا تتكرر مع «العزم» عند طارق.', 'The approved trait is “Perseverance” (الإصرار). The original art still says «العزيمة» and must be changed before printing.'),
     l('في سيرته جوانب قاسية يذكرها المؤرخون: حرق القرى أثناء الانسحاب، وبيع أسرى لشراء السلاح. لا يُقدَّم على أنه بلا خطأ.', 'Historians also record harsh sides: villages burnt in retreat and captives sold for arms. Do not present him as faultless.'),
     l('لا يُكتب «سبع سنين وسبعة أشهر وسبعة أيام» إلا مع «تقول الحكاية».', 'Only use the “seven years, seven months, seven days” with “the tale says”.'),
   ],

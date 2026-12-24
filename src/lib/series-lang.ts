@@ -98,6 +98,8 @@ export const SERIES_LANG_LABELS: Record<string, string> = {
   id: 'Indonesia',
   de: 'Deutsch',
   fr: 'Français',
+  es: 'Español',
+  tr: 'Türkçe',
 };
 
 export function seriesLangLabel(lang: string): string {

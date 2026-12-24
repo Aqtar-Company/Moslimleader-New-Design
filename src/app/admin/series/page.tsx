@@ -272,6 +272,8 @@ export default function AdminSeriesPage() {
                   { id: 'id',   label: 'Indonesia' },
                   { id: 'de',   label: 'Deutsch' },
                   { id: 'fr',   label: 'Français' },
+                  { id: 'es',   label: 'Español' },
+                  { id: 'tr',   label: 'Türkçe' },
                 ] as const).map(opt => (
                   <button
                     key={opt.id}

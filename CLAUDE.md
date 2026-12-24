@@ -1236,6 +1236,13 @@ Books are protected from download at two levels:
   from the cookie by `/api/auth/me`). The shop's own notifications stay Arabic.
 - **A third language** needs the inline `isEn ? … : …` choices moved to keys first —
   `docs/i18n-plan.md`, measured by `node ops/i18n-audit.mjs`.
+- **The digital library sells in eight languages (2026-12-24)** — ar en ur id de fr **es tr**.
+  `Book.language` / `BookSeries.language` are free strings, so a new language needs no schema
+  change, but it must be added in FIVE lists that do not share a source: the admin book form
+  (`admin/books/page.tsx`), the admin series form (`admin/series/page.tsx`, which also has
+  `both`), the library filter (`library/page.tsx` `LANG_OPTIONS` + `LangFilter`), the series
+  price labels (`SERIES_LANG_LABELS` in `series-lang.ts`) and «متاح أيضاً بـ…»
+  (`LANG_ENDONYM` in `library/[id]/page.tsx`). Media uses `content-languages.mjs`.
 - **Media items carry a language (`FreeMedia.language`, since 2026-11-24).** Eight codes in
   `src/lib/content-languages.mjs` (plain JS, shared with ops): the library's six — ar en ur id
   de fr — plus es and tr. The admin form has «اللغة»; an item saved WITHOUT one (bulk upload)

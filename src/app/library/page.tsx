@@ -58,7 +58,7 @@ interface BookSeriesData {
   books: SeriesBook[];
 }
 
-type LangFilter = 'all' | 'ar' | 'en' | 'ur' | 'id' | 'de' | 'fr';
+type LangFilter = 'all' | 'ar' | 'en' | 'ur' | 'id' | 'de' | 'fr' | 'es' | 'tr';
 
 const LANG_OPTIONS: { id: LangFilter; label: string; flag: string }[] = [
   { id: 'all', label: 'الكل',       flag: '🌐' },
@@ -68,6 +68,8 @@ const LANG_OPTIONS: { id: LangFilter; label: string; flag: string }[] = [
   { id: 'id',  label: 'Indonesia',  flag: '🇮🇩' },
   { id: 'de',  label: 'Deutsch',    flag: '🇩🇪' },
   { id: 'fr',  label: 'Français',   flag: '🇫🇷' },
+  { id: 'es',  label: 'Español',    flag: '🇪🇸' },
+  { id: 'tr',  label: 'Türkçe',     flag: '🇹🇷' },
 ];
 
 function BookSpine({ book, href, price, isEn }: {

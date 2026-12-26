@@ -2,6 +2,7 @@
 import { useTareeqViewer } from '@/context/TareeqViewerContext';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import TareeqGamesLink from './TareeqGamesLink';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLang } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
@@ -341,6 +342,8 @@ function ProfileSheet({ onClose, onCreateClick, userId, userName, avatarUrl }: P
               <path strokeLinecap="round" strokeLinejoin="round" d={isRtl ? 'M15.75 19.5L8.25 12l7.5-7.5' : 'M8.25 4.5l7.5 7.5-7.5 7.5'} />
             </svg>
           </Link>
+
+          <TareeqGamesLink onClick={onClose} />
 
           {/* زئير — مسلم ليدر's audio app (a separate installable app at /zaeer). */}
           <a

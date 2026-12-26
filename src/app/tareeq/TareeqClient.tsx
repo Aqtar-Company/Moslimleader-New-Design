@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import TareeqGamesLink from '@/components/tareeq/TareeqGamesLink';
 import { useLang } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import TareeqCard, { TareeqPostSummary } from '@/components/tareeq/TareeqCard';
@@ -795,6 +796,8 @@ export default function TareeqClient({ initialPosts, initialCursor }: Props) {
             </div>
           )}
 
+          <TareeqGamesLink />
+
           {/* Notebook widget */}
           {user && (
             <Link href="/tareeq/notebook"
@@ -868,6 +871,12 @@ export default function TareeqClient({ initialPosts, initialCursor }: Props) {
               </div>
               <span className="text-[10px] font-semibold w-14 text-center truncate" style={{ color: 'var(--tr-text-muted)' }}>{isRtl ? 'إضافة' : 'Add'}</span>
             </button>
+
+            <Link href="/tareeq/games" className="flex flex-col items-center gap-1.5 shrink-0 active:scale-95 transition-transform" aria-label={isRtl ? 'ألعاب مسلم ليدر' : 'Moslim Leader games'}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/games/rahima-icon.webp" alt="" width={56} height={56} className="w-14 h-14 rounded-full object-cover" style={{ border: '2px solid var(--tr-gold)' }} />
+              <span className="text-[10px] font-semibold w-14 text-center truncate" style={{ color: 'var(--tr-text-muted)' }}>{isRtl ? 'ألعاب' : 'Games'}</span>
+            </Link>
 
             {user && (
               <button onClick={handleFollowingCircleClick} className="flex flex-col items-center gap-1.5 shrink-0 active:scale-95 transition-transform">

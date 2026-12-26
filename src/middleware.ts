@@ -44,9 +44,22 @@ function mediaPreviewId(path: string, sp: URLSearchParams): string | null {
   return null;
 }
 
+/** طريق's address typed with capitals (/Tareeq, /TAREEQ/games, /en/Tareeq), as printed on posters. */
+const TAREEQ_ANY_CASE = /^(\/en)?\/tareeq(?=\/|$)/i;
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isRead = req.method === 'GET' || req.method === 'HEAD';
+
+  // Paths are case-sensitive, so /Tareeq was a 404. Not a next.config redirect: those match
+  // case-insensitively, so /tareeq would redirect to itself forever. Only the prefix is
+  // lowered; the rest of the path and the query are kept as they came.
+  const typed = isRead ? TAREEQ_ANY_CASE.exec(pathname)?.[0] : undefined;
+  if (typed && typed !== typed.toLowerCase()) {
+    const url = req.nextUrl.clone();
+    url.pathname = typed.toLowerCase() + pathname.slice(typed.length);
+    return NextResponse.redirect(url, 308);
+  }
 
   // ── Language in the URL ──
   // /en/<path> is the English edition of /<path>: rewritten to the same page, with headers

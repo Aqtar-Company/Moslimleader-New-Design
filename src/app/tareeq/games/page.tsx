@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
-import { getAuthUser } from '@/lib/jwt';
-import { TAREEQ_GAMES } from '@/lib/tareeq-games';
-import { gameToken, gameTop, myGameScore, type GameBoard } from '@/lib/tareeq-game-scores';
+import { loadBoards } from '@/lib/tareeq-game-scores';
 import TareeqGamesClient from './TareeqGamesClient';
 
 export const dynamic = 'force-dynamic';
@@ -15,17 +13,12 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://moslimleader.com/tareeq/games' },
   openGraph: {
     title, description, url: 'https://moslimleader.com/tareeq/games', siteName: 'مسلم ليدر', locale: 'ar_AR', type: 'website',
-    images: [{ url: 'https://moslimleader.com/games/rahima.webp', width: 1100, height: 514 }],
+    images: [{ url: 'https://moslimleader.com/games/rahima-og.jpg', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', title, description, images: ['https://moslimleader.com/games/rahima.webp'] },
+  twitter: { card: 'summary_large_image', title, description, images: ['https://moslimleader.com/games/rahima-og.jpg'] },
 };
 
 export default async function TareeqGamesPage() {
-  const me = await getAuthUser().catch(() => null);
-  const boards: Record<string, GameBoard> = {};
-  await Promise.all(TAREEQ_GAMES.filter(g => g.score).map(async g => {
-    const [top, mine, token] = await Promise.all([gameTop(g.id), me ? myGameScore(g.id, me.userId) : null, me ? gameToken(me.userId) : null]);
-    boards[g.id] = { top, mine, token };
-  }));
-  return <TareeqGamesClient boards={boards} signedIn={!!me} />;
+  const { boards, signedIn } = await loadBoards();
+  return <TareeqGamesClient boards={boards} signedIn={signedIn} />;
 }

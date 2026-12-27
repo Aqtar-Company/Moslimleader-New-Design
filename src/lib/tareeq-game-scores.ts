@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { createHash } from 'node:crypto';
 import { prisma } from './prisma';
+import { getAuthUser } from './jwt';
 import { TAREEQ_GAMES } from './tareeq-games';
 
 /**
@@ -75,4 +76,15 @@ export async function saveScore(game: string, userId: string, levels: Record<str
     await tx.tareeqGameScore.upsert({ where: { userId_game: { userId, game } }, create: { userId, game, levels: best, total }, update: { levels: best, total, reachedAt: new Date() } });
     return total;
   });
+}
+
+/** What the games page and a game's own page show: top three, the member's own score, their token. */
+export async function loadBoards(only?: string): Promise<{ boards: Record<string, GameBoard>; signedIn: boolean }> {
+  const me = await getAuthUser().catch(() => null);
+  const boards: Record<string, GameBoard> = {};
+  await Promise.all(TAREEQ_GAMES.filter(g => g.score && (!only || g.id === only)).map(async g => {
+    const [top, mine, token] = await Promise.all([gameTop(g.id), me ? myGameScore(g.id, me.userId) : null, me ? gameToken(me.userId) : null]);
+    boards[g.id] = { top, mine, token };
+  }));
+  return { boards, signedIn: !!me };
 }

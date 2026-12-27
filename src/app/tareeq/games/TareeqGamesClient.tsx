@@ -1,20 +1,39 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLang } from '@/context/LanguageContext';
-import { TAREEQ_GAMES } from '@/lib/tareeq-games';
+import { TAREEQ_GAMES, type TareeqGame } from '@/lib/tareeq-games';
 import type { GameBoard } from '@/lib/tareeq-game-scores';
+import GamePlayer from './GamePlayer';
+import MembersSheet from './MembersSheet';
 
 const MEDAL = ['#e9a820', '#93a3b8', '#c07f4f'];
 
-/** «ألعاب مسلم ليدر» — open to guests: nobody needs an account to play. */
-export default function TareeqGamesClient({ boards, signedIn }: { boards: Record<string, GameBoard>; signedIn: boolean }) {
+/** «ألعاب مسلم ليدر» — anyone can see the page and share it; playing needs an account. */
+export default function TareeqGamesClient({ boards, signedIn, only }: { boards: Record<string, GameBoard>; signedIn: boolean; only?: string }) {
   const { isRtl } = useLang();
+  const router = useRouter();
+  const [playing, setPlaying] = useState<TareeqGame | null>(null);
+  const [asking, setAsking] = useState<TareeqGame | null>(null);
+  const [copied, setCopied] = useState('');
+  const games = only ? TAREEQ_GAMES.filter(g => g.id === only) : TAREEQ_GAMES;
+
+  async function share(game: TareeqGame) {
+    const url = `https://moslimleader.com/tareeq/games/${game.id}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: (isRtl ? game.ar : game.en).name, url }); return; }
+      await navigator.clipboard.writeText(url);
+      setCopied(game.id);
+      setTimeout(() => setCopied(''), 2500);
+    } catch { /* closed without sharing */ }
+  }
 
   return (
     <div className="max-w-[860px] mx-auto pb-16" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="sticky top-0 z-10" style={{ background: 'var(--tr-surface)', borderBottom: '1px solid var(--tr-border-subtle)' }}>
         <div className="flex items-center gap-3 px-4 py-3">
-          <Link href="/tareeq"
+          <Link href={only ? '/tareeq/games' : '/tareeq'}
             className="flex items-center justify-center w-8 h-8 rounded-full transition shrink-0"
             style={{ background: 'var(--tr-overlay)', color: 'var(--tr-text-secondary)', border: '1px solid var(--tr-border-soft)' }}
             aria-label={isRtl ? 'رجوع' : 'Back'}>
@@ -31,15 +50,14 @@ export default function TareeqGamesClient({ boards, signedIn }: { boards: Record
             : 'Free educational games that run right in the browser, on phone and computer.'}
         </p>
 
-        {TAREEQ_GAMES.map(game => {
+        {games.map(game => {
           const g = isRtl ? game.ar : game.en;
           const board = boards[game.id];
           return (
             <section key={game.id} className="rounded-3xl overflow-hidden"
               style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-soft)', boxShadow: '0 6px 24px var(--tr-shadow-card)' }}>
-            {/* The token travels after #, so it reaches the game without entering any server log. */}
-            <a href={board?.token ? `${game.href}#t=${board.token}` : game.href} target="_blank" rel="noopener"
-              className="block transition active:scale-[0.99]" style={{ textDecoration: 'none' }}>
+            <button type="button" onClick={() => (signedIn ? setPlaying(game) : setAsking(game))}
+              className="block w-full text-start transition active:scale-[0.99]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={game.cover} alt="" width={1100} height={514} className="block w-full h-auto" />
               <div className="p-4 sm:p-5 sm:flex sm:items-center sm:gap-6">
@@ -57,7 +75,7 @@ export default function TareeqGamesClient({ boards, signedIn }: { boards: Record
                   {g.play}
                 </span>
               </div>
-            </a>
+            </button>
             {board && (
               <div className="px-4 pb-4 sm:px-5 sm:pb-5">
                 <div className="rounded-2xl p-4" style={{ background: 'var(--tr-overlay)' }}>
@@ -79,12 +97,19 @@ export default function TareeqGamesClient({ boards, signedIn }: { boards: Record
                     {board.mine
                       ? (isRtl ? `نقاطك ${board.mine.score.toLocaleString('en')}، وترتيبك ${board.mine.rank}` : `Your score is ${board.mine.score.toLocaleString('en')}, rank ${board.mine.rank}`)
                       : signedIn
-                        ? (isRtl ? 'افتحي اللعبة من هنا لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Open the game from here to record your score. Only first names are shown.')
-                        : (isRtl ? 'سجّلي الدخول ثم افتحي اللعبة من هنا لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Sign in, then open the game from here to record your score. Only first names are shown.')}
+                        ? (isRtl ? 'تُسجَّل نقاطك بعد كل مرحلة. يظهر الاسم الأول فقط.' : 'Your score is recorded after each level. Only first names are shown.')
+                        : (isRtl ? 'سجّلي الدخول لتلعبي وتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Sign in to play and record your score. Only first names are shown.')}
                   </p>
                 </div>
               </div>
             )}
+            <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+              <button type="button" onClick={() => share(game)}
+                className="w-full rounded-2xl px-5 py-3 font-black transition active:scale-[0.99]"
+                style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-strong)', color: 'var(--tr-text-primary)' }}>
+                {copied === game.id ? (isRtl ? 'نُسخ الرابط' : 'Link copied') : (isRtl ? 'شاركي اللعبة' : 'Share the game')}
+              </button>
+            </div>
             </section>
           );
         })}
@@ -93,6 +118,14 @@ export default function TareeqGamesClient({ boards, signedIn }: { boards: Record
           {isRtl ? 'ألعاب جديدة قريبًا إن شاء الله' : 'More games coming soon, in shaa Allah'}
         </p>
       </div>
+
+      {asking && (
+        <MembersSheet game={asking} isRtl={isRtl} onClose={() => setAsking(null)} />
+      )}
+      {playing && (
+        <GamePlayer game={playing} token={boards[playing.id]?.token ?? null} isRtl={isRtl}
+          onClose={() => { setPlaying(null); router.refresh(); }} />
+      )}
     </div>
   );
 }

@@ -4,9 +4,12 @@
  */
 export interface TareeqGame {
   id: string;
-  /** Where the game runs. It opens in its own tab, so it keeps its own full screen and sound. */
+  /** Where the game's files live. It plays in a frame over /tareeq/games/<id>; its host must be in
+   *  frame-src in next.config, and it must send { game, ready } once it can be closed from inside. */
   href: string;
   cover: string;
+  /** 1200×630 JPG for link previews. */
+  og: string;
   color: string;
   /** Set when the game reports scores: its number of levels and the most one level can give. */
   score?: { levels: number; maxPerLevel: number };
@@ -19,6 +22,7 @@ export const TAREEQ_GAMES: TareeqGame[] = [
     id: 'rahima',
     href: 'https://aqtardesign.com/rahima/',
     cover: '/games/rahima.webp',
+    og: '/games/rahima-og.jpg',
     color: '#c81e6b',
     score: { levels: 12, maxPerLevel: 1500 },
     ar: {

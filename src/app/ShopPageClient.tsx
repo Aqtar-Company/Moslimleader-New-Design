@@ -92,7 +92,7 @@ function GameClip({ active, paused, onState }: { active: boolean; paused: boolea
       {src && (
         <video ref={ref} src={src} muted playsInline preload="auto"
           onPlaying={() => { setShown(true); onState(true); }} onEnded={stop} onError={stop}
-          className="rahima-clip absolute inset-0 w-full h-full object-cover portrait:h-[66%]" />
+          className="rahima-clip absolute inset-0 w-full h-full object-cover portrait:h-[76%]" />
       )}
     </div>
   );
@@ -102,14 +102,14 @@ function GameClip({ active, paused, onState }: { active: boolean; paused: boolea
 function RahimaButton({ isRtl }: { isRtl: boolean }) {
   return (
     <Link href="/tareeq/games/rahima"
-      className="rahima-cta relative inline-flex items-center gap-3 rounded-full ps-[5.25rem] pe-9 py-3.5 text-white text-xl sm:text-2xl font-black transition-transform hover:scale-105 active:scale-95">
+      className="rahima-cta relative inline-flex items-center rounded-full ps-[5.25rem] pe-9 py-3.5 portrait:ps-[6.5rem] portrait:pe-10 portrait:py-5 portrait:text-[1.75rem] md:portrait:ps-36 md:portrait:pe-16 md:portrait:py-7 md:portrait:text-[2.6rem] portrait:leading-tight lg:ps-36 lg:pe-16 lg:py-7 text-white text-xl sm:text-2xl lg:text-[2.6rem] lg:leading-tight whitespace-nowrap font-black transition-transform hover:scale-105 active:scale-95">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/games/rahima-play.webp" alt="" width={78} height={80} className="absolute -start-2 top-1/2 -translate-y-1/2 w-[78px] h-[80px] max-w-none" />
+      <img src="/games/rahima-play.webp" alt="" width={156} height={160} className="absolute -start-2 top-1/2 -translate-y-1/2 h-[128%] w-auto max-w-none" />
       {isRtl ? 'ابدئي اللعب' : 'Start playing'}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/games/rahima-flower.webp" alt="" width={38} height={38} className="absolute -end-2 -top-3 w-[38px] h-[38px] max-w-none" />
+      <img src="/games/rahima-flower.webp" alt="" width={96} height={96} className="absolute -end-2 -top-3 w-[38px] h-[38px] portrait:w-12 portrait:h-12 lg:-end-3 lg:-top-4 lg:w-16 lg:h-16 max-w-none" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/games/rahima-flower.webp" alt="" width={24} height={24} className="absolute end-7 -bottom-2.5 w-6 h-6 max-w-none" />
+      <img src="/games/rahima-flower.webp" alt="" width={96} height={96} className="absolute end-7 -bottom-2.5 w-6 h-6 lg:end-9 lg:-bottom-3.5 lg:w-10 lg:h-10 max-w-none" />
     </Link>
   );
 }
@@ -389,10 +389,10 @@ export default function ShopPageClient({ initialProducts, latestMedia = [] }: { 
         <HeroSlideshow current={slide} onPick={pick} />
         <GameClip active={onGame} paused={paused} onState={setClip} />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/75" style={{ zIndex: 2 }} />
-        <div className={`absolute inset-x-0 bottom-32 landscape:bottom-28 landscape:right-auto landscape:left-[3%] landscape:w-[32%] landscape:min-w-[300px] flex flex-col items-center text-center px-6 landscape:px-0 transition-opacity duration-700 ${onGame ? '' : 'opacity-0 invisible'}`}
+        <div className={`absolute inset-x-0 bottom-[max(7.5rem,20vh)] landscape:bottom-28 flex flex-col items-center text-center px-6 transition-opacity duration-700 ${onGame ? '' : 'opacity-0 invisible'}`}
           style={{ zIndex: 4 }} dir={isRtl ? 'rtl' : 'ltr'}
           onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
-          <p className="text-white text-lg sm:text-2xl font-bold leading-snug max-w-sm text-balance drop-shadow-lg mb-6 [@media(max-height:500px)]:hidden">
+          <p className="text-white text-lg sm:text-2xl font-bold leading-snug max-w-xl text-balance drop-shadow-lg mb-6 md:portrait:text-3xl lg:mb-8 lg:text-3xl [@media(max-height:500px)]:hidden">
             {isRtl ? 'لعبة قيم تربوية مجانية للبنات من 8 سنوات' : 'A free values game for girls 8 and up'}
           </p>
           <RahimaButton isRtl={isRtl} />

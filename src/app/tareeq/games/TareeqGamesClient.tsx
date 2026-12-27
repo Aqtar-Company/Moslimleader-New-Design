@@ -6,11 +6,11 @@ import { useLang } from '@/context/LanguageContext';
 import { TAREEQ_GAMES, type TareeqGame } from '@/lib/tareeq-games';
 import type { GameBoard } from '@/lib/tareeq-game-scores';
 import GamePlayer from './GamePlayer';
-import MembersSheet from './MembersSheet';
+import JoinSheet from './JoinSheet';
 
 const MEDAL = ['#e9a820', '#93a3b8', '#c07f4f'];
 
-/** «ألعاب مسلم ليدر» — anyone can see the page and share it; playing needs an account. */
+/** «ألعاب مسلم ليدر» — open to guests, who are invited to join before they play. */
 export default function TareeqGamesClient({ boards, signedIn, only }: { boards: Record<string, GameBoard>; signedIn: boolean; only?: string }) {
   const { isRtl } = useLang();
   const router = useRouter();
@@ -98,7 +98,7 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
                       ? (isRtl ? `نقاطك ${board.mine.score.toLocaleString('en')}، وترتيبك ${board.mine.rank}` : `Your score is ${board.mine.score.toLocaleString('en')}, rank ${board.mine.rank}`)
                       : signedIn
                         ? (isRtl ? 'تُسجَّل نقاطك بعد كل مرحلة. يظهر الاسم الأول فقط.' : 'Your score is recorded after each level. Only first names are shown.')
-                        : (isRtl ? 'سجّلي الدخول لتلعبي وتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Sign in to play and record your score. Only first names are shown.')}
+                        : (isRtl ? 'سجّلي الدخول لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Sign in to record your score. Only first names are shown.')}
                   </p>
                 </div>
               </div>
@@ -120,7 +120,8 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
       </div>
 
       {asking && (
-        <MembersSheet game={asking} isRtl={isRtl} onClose={() => setAsking(null)} />
+        <JoinSheet game={asking} isRtl={isRtl} onClose={() => setAsking(null)}
+          onPlay={() => { setPlaying(asking); setAsking(null); }} />
       )}
       {playing && (
         <GamePlayer game={playing} token={boards[playing.id]?.token ?? null} isRtl={isRtl}

@@ -583,7 +583,7 @@ Books are protected from download at two levels:
   they re-upload. New objects get a timestamped key per upload, so no `?v=` cache-busting.
 - **Game scores (`/tareeq/games`, model `TareeqGameScore`).** The games run on aqtardesign.com, where
   the session cookie does not go. `/tareeq/games/<id>` (the link we publish) plays the game in a frame
-  over the page, for signed-in members only; guests are sent to the login page and back. The page
+  over the page. Guests may play, after an invitation to join (`JoinSheet`). For a member the page
   puts a signed token after `#` in the frame's address, with the saved progress the game posted;
   the game posts `{ game, token, levels }` to `/api/tareeq/games/score` (the one path the CSRF guard
   in `src/middleware.ts` opens to that origin) and reads the top three from the same path. The token

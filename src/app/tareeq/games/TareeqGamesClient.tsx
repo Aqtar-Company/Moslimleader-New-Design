@@ -2,9 +2,12 @@
 import Link from 'next/link';
 import { useLang } from '@/context/LanguageContext';
 import { TAREEQ_GAMES } from '@/lib/tareeq-games';
+import type { GameBoard } from '@/lib/tareeq-game-scores';
+
+const MEDAL = ['#e9a820', '#93a3b8', '#c07f4f'];
 
 /** «ألعاب مسلم ليدر» — open to guests: nobody needs an account to play. */
-export default function TareeqGamesClient() {
+export default function TareeqGamesClient({ boards, signedIn }: { boards: Record<string, GameBoard>; signedIn: boolean }) {
   const { isRtl } = useLang();
 
   return (
@@ -30,10 +33,13 @@ export default function TareeqGamesClient() {
 
         {TAREEQ_GAMES.map(game => {
           const g = isRtl ? game.ar : game.en;
+          const board = boards[game.id];
           return (
-            <a key={game.id} href={game.href} target="_blank" rel="noopener"
-              className="block rounded-3xl overflow-hidden transition active:scale-[0.99]"
-              style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-soft)', boxShadow: '0 6px 24px var(--tr-shadow-card)', textDecoration: 'none' }}>
+            <section key={game.id} className="rounded-3xl overflow-hidden"
+              style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-soft)', boxShadow: '0 6px 24px var(--tr-shadow-card)' }}>
+            {/* The token travels after #, so it reaches the game without entering any server log. */}
+            <a href={board?.token ? `${game.href}#t=${board.token}` : game.href} target="_blank" rel="noopener"
+              className="block transition active:scale-[0.99]" style={{ textDecoration: 'none' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={game.cover} alt="" width={1100} height={514} className="block w-full h-auto" />
               <div className="p-4 sm:p-5 sm:flex sm:items-center sm:gap-6">
@@ -52,6 +58,34 @@ export default function TareeqGamesClient() {
                 </span>
               </div>
             </a>
+            {board && (
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                <div className="rounded-2xl p-4" style={{ background: 'var(--tr-overlay)' }}>
+                  <h3 className="text-base font-black" style={{ color: 'var(--tr-text-primary)' }}>{isRtl ? 'الأعلى نقاطًا' : 'Top scores'}</h3>
+                  {board.top.length > 0 ? (
+                    <ol className="mt-3 flex flex-col gap-2">
+                      {board.top.map((p, i) => (
+                        <li key={i} className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ background: 'var(--tr-surface)' }}>
+                          <span className="flex items-center justify-center w-7 h-7 rounded-full text-sm font-black text-white shrink-0" style={{ background: MEDAL[i] }}>{i + 1}</span>
+                          <span className="flex-1 min-w-0 truncate font-bold" style={{ color: 'var(--tr-text-primary)' }}>{p.name}</span>
+                          <span className="font-black tabular-nums shrink-0" style={{ color: game.color }}>{p.score.toLocaleString('en')}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="mt-2 text-sm" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? 'لم يسجّل أحد نقاطًا بعد. ابدئي أنتِ أولًا.' : 'No scores yet. Be the first.'}</p>
+                  )}
+                  <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--tr-text-secondary)' }}>
+                    {board.mine
+                      ? (isRtl ? `نقاطك ${board.mine.score.toLocaleString('en')}، وترتيبك ${board.mine.rank}` : `Your score is ${board.mine.score.toLocaleString('en')}, rank ${board.mine.rank}`)
+                      : signedIn
+                        ? (isRtl ? 'افتحي اللعبة من هنا لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Open the game from here to record your score. Only first names are shown.')
+                        : (isRtl ? 'سجّلي الدخول ثم افتحي اللعبة من هنا لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Sign in, then open the game from here to record your score. Only first names are shown.')}
+                  </p>
+                </div>
+              </div>
+            )}
+            </section>
           );
         })}
 

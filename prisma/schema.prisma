@@ -135,6 +135,7 @@ model User {
   tareeqPostSubscriptions   TareeqPostSubscription[]
   tareeqPostViews           TareeqPostView[]
   tareeqNotes               TareeqNote[]              @relation("TareeqNotes")
+  tareeqGameScores          TareeqGameScore[]
   khatmatiProgress          KhatmatiProgress?
   khatmatiWirds             KhatmatiWird[]
   tareeqBlocksMade          TareeqBlock[]             @relation("TareeqBlocksMade")
@@ -2095,6 +2096,22 @@ model TareeqSupportTicket {
 
   @@index([status])
   @@index([userId])
+}
+
+/// A member's best result in one Moslim Leader game (/tareeq/games). Written only by
+/// /api/tareeq/games/score; `total` is the sum of the best score of each level.
+model TareeqGameScore {
+  id        String   @id @default(cuid())
+  userId    String
+  game      String   @db.VarChar(40)
+  levels    Json
+  total     Int      @default(0)
+  /// When this total was reached: the earlier member wins a tie.
+  reachedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, game])
+  @@index([game, total(sort: Desc)])
 }
 
 model TareeqNote {

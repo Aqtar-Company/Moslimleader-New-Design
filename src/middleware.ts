@@ -9,6 +9,11 @@ const ALLOWED_ORIGINS = [
   'http://localhost:3000',
 ];
 
+/** Where our games run. They may post a score and nothing else: that route reads no cookie, only
+ *  the signed game token in the body (src/lib/tareeq-game-scores.ts), so there is no session to forge. */
+const GAME_ORIGINS = ['https://aqtardesign.com', 'https://www.aqtardesign.com'];
+const GAME_SCORE_PATH = '/api/tareeq/games/score';
+
 // NOTE ON SCOPE: this middleware does CSRF origin checking only — it deliberately does
 // NOT gate /tareeq or /tareeq-admin. Two dead helpers (isMobile, getJwtPayload) used to
 // sit here suggesting otherwise; they were never called and have been removed so nobody
@@ -132,6 +137,7 @@ export async function middleware(req: NextRequest) {
   }
 
   const origin = req.headers.get('origin');
+  if (pathname === GAME_SCORE_PATH && origin && GAME_ORIGINS.includes(origin)) return NextResponse.next();
   if (!origin || !ALLOWED_ORIGINS.includes(origin)) {
     return NextResponse.json({ error: 'Origin not allowed' }, { status: 403 });
   }

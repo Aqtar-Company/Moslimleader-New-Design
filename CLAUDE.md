@@ -581,6 +581,13 @@ Books are protected from download at two levels:
   Rows that still hold a `/uploads/...` URL render the member's initial via
   `TareeqAvatarImg` (an `<img>` with an onError fallback — use it for every avatar) until
   they re-upload. New objects get a timestamped key per upload, so no `?v=` cache-busting.
+- **Game scores (`/tareeq/games`, model `TareeqGameScore`).** The games run on aqtardesign.com, where
+  the session cookie does not go. The games page puts a signed token after `#` in the game's link;
+  the game posts `{ game, token, levels }` to `/api/tareeq/games/score` (the one path the CSRF guard
+  in `src/middleware.ts` opens to that origin) and reads the top three from the same path. The token
+  is signed with a key DERIVED from `JWT_SECRET`, never the secret itself, or it would pass as a
+  login. Only first names are shown (children play). A new game with scores: set `score` in
+  `src/lib/tareeq-games.ts`.
 - **إعلام المستخدمين (admin broadcasts) lives in `/admin/tareeq` → tab «📣 الرسائل».** One
   message (kind: update / announcement / reminder / note) to an audience (all / Tareeq members /
   shop-only / a hand-picked list ≤ 500) on up to three channels: in-app (`TareeqNotification`

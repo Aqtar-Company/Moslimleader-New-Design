@@ -1,4 +1,5 @@
 'use client';
+import TareeqGatePage from '@/components/tareeq/TareeqGatePage';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import TareeqGamesLink from '@/components/tareeq/TareeqGamesLink';
@@ -561,11 +562,8 @@ export default function TareeqClient({ initialPosts, initialCursor }: Props) {
     </>
   );
 
-  // Unauthenticated users see the full-screen landing gate
-  if (!authLoading && !user) {
-    if (typeof window !== 'undefined') window.location.href = '/tareeq/login';
-    return null;
-  }
+  // Signed out while on the feed: the same page a guest gets from the server.
+  if (!authLoading && !user) return <TareeqGatePage />;
 
   return (
     <div className="min-h-screen">

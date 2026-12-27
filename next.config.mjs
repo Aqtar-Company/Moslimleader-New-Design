@@ -127,6 +127,11 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }],
       },
       {
+        // The home hero's game clip replays each time its slide comes round.
+        source: '/games/:path(.+\\.mp4)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
+      },
+      {
         // AR apps (/hajj, /salat): models, target files, recordings, vendored three.js/MindAR.
         // The pages load engine.js and the assets with ?v=N (AR_V) and bump N on change.
         source: '/ar/:path(.+\\.(?:glb|mind|mp3|js|jpg))',

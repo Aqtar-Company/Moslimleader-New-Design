@@ -1,16 +1,24 @@
 'use client';
+import { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import { useLang } from '@/context/LanguageContext';
 
 const FEATURES = [
-  { ar: 'شارك تجربتك مع آلاف الرحّالة', en: 'Share your journey with thousands', icon: '🌿' },
+  { ar: 'شارك تجربتك مع غيرك', en: 'Share your journey with others', icon: '🌿' },
   { ar: 'احفظ علامات تهتدي بها لاحقاً', en: 'Bookmark insights for later', icon: '🔖' },
   { ar: 'تفاعل مع ما ألهمك أو أفادك', en: 'React to what inspires you', icon: '⭐' },
   { ar: 'تواصل بشكل خاص مع الآخرين', en: 'Message others privately', icon: '✉️' },
 ];
 
+/** What a guest sees at /tareeq: what طريق is, before being asked for an account. */
 export default function TareeqGatePage() {
   const { isRtl } = useLang();
+  const { user } = useAuth();
+  const router = useRouter();
+  // After signing in, Next may show this page again from its cache: ask the server for the feed.
+  useEffect(() => { if (user) router.refresh(); }, [user, router]);
 
   return (
     <div
@@ -83,8 +91,8 @@ export default function TareeqGatePage() {
             style={{ fontSize: 14, color: 'var(--tr-text-muted)' }}
           >
             {isRtl
-              ? 'مساحة للمسلمين يشاركون فيها تجاربهم ويتركون علامات يهتدي بها غيرهم في رحلة التزكية والنمو'
-              : 'A space for Muslims to share their experiences and leave markers that guide others on their journey of growth'}
+              ? 'منصة تواصل اجتماعي للأسرة المسلمة، يشارك أفرادها تجاربهم ويتركون علامات يهتدي بها غيرهم'
+              : 'A social platform for the Muslim family, to share experiences and leave markers that guide others'}
           </p>
         </div>
 
@@ -115,11 +123,11 @@ export default function TareeqGatePage() {
         {/* CTA buttons */}
         <div className="px-6 max-w-sm mx-auto w-full flex flex-col gap-3 mb-4">
           <Link
-            href="/login?mode=signup"
+            href="/tareeq/login?mode=signup"
             className="block w-full text-center font-black py-4 rounded-2xl text-base transition active:scale-95"
             style={{
               background: 'linear-gradient(135deg, var(--tr-gold-dim), var(--tr-gold-bright))',
-              color: '#0a0d06',
+              color: '#fff',
               boxShadow: '0 4px 24px rgba(212,168,83,0.30)',
             }}
           >
@@ -127,7 +135,7 @@ export default function TareeqGatePage() {
           </Link>
 
           <Link
-            href="/login"
+            href="/tareeq/login"
             className="block w-full text-center font-bold py-3.5 rounded-2xl text-sm transition active:scale-95"
             style={{
               background: 'var(--tr-surface)',
@@ -137,10 +145,22 @@ export default function TareeqGatePage() {
           >
             {isRtl ? 'تسجيل الدخول' : 'Sign In'}
           </Link>
+
+          <Link
+            href="/tareeq/games/rahima"
+            className="mt-3 flex items-center gap-3 p-3 rounded-2xl transition active:scale-95"
+            style={{ background: 'var(--tr-surface)', border: '1.5px solid var(--tr-border-soft)' }}
+          >
+            <img src="/games/rahima-icon.webp" alt="" width={48} height={48} className="w-12 h-12 rounded-xl shrink-0" />
+            <span className="flex-1 min-w-0 text-start">
+              <span className="block font-black text-base" style={{ color: 'var(--tr-text-primary)' }}>{isRtl ? 'العبي رحيمة' : 'Play Rahima'}</span>
+              <span className="block text-sm" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? 'لعبة قيم تربوية مجانية للبنات' : 'A free values game for girls'}</span>
+            </span>
+          </Link>
         </div>
 
         {/* Footer note */}
-        <p className="text-center text-xs pb-10 px-6" style={{ color: 'var(--tr-text-muted)' }}>
+        <p className="text-center text-xs pb-28 lg:pb-10 px-6" style={{ color: 'var(--tr-text-muted)' }}>
           {isRtl
             ? 'بالتسجيل توافق على شروط الاستخدام · طريق نشاط مجاني تماماً'
             : 'By signing up you agree to the Terms · Tareeq is completely free'}

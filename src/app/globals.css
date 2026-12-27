@@ -214,3 +214,14 @@ html[dir="ltr"],
 
 /* NavProgress (src/components/NavProgress.tsx): the bar under a pressed link. */
 @keyframes nav-progress { from { width: 0; } to { width: 85%; } }
+
+/* Rahima's clip and button in the home hero (ShopPageClient). On phones the clip fades into the text below it. */
+@media (orientation: portrait) { .rahima-clip { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); } }
+.rahima-cta {
+  background: linear-gradient(#ff7fbd 0%, #ee3f96 46%, #c81e6b 54%, #d9307f 100%);
+  border: 4px solid #f5b83d;
+  box-shadow: inset 0 0 0 2px #fff3, inset 0 3px 4px #ffffff80, 0 8px 22px #7a0f4480;
+  animation: rahima-cta-beat 2.4s ease-in-out infinite;
+}
+@keyframes rahima-cta-beat { 50% { box-shadow: inset 0 0 0 2px #fff3, inset 0 3px 4px #ffffff80, 0 8px 34px #ff7fbdcc; } }
+@media (prefers-reduced-motion: reduce) { .rahima-cta { animation: none; } }

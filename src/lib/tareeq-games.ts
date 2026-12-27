@@ -28,13 +28,13 @@ export const TAREEQ_GAMES: TareeqGame[] = [
     ar: {
       name: 'رحيمة',
       text: 'رافقي رحيمة في المدرسة والمول والحديقة وبيت الجدة وليلة العيد. تختار ما يشبه قيمها، وتساعد من حولها، وتترك ما يثقل حقيبتها.',
-      tags: ['للبنات من 8 سنوات', 'مغامرات وقيم', '12 مرحلة', 'مجانية'],
+      tags: ['للبنات من 8 سنوات', 'قيم تربوية', '12 مرحلة', 'مجانية'],
       play: 'العبي الآن',
     },
     en: {
       name: 'Rahima',
       text: 'Join Rahima at school, the mall, the park, her grandmother’s home and on Eid night. She chooses what fits her values, helps others and leaves behind what weighs her bag down.',
-      tags: ['Girls 8+', 'Adventure and values', '12 levels', 'Free', 'In Arabic'],
+      tags: ['Girls 8+', 'Values', '12 levels', 'Free', 'In Arabic'],
       play: 'Play now',
     },
   },

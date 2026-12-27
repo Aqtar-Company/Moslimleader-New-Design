@@ -13,33 +13,104 @@ import type { PublicMediaItem } from '@/lib/free-media-query';
 import { useLang } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 
-const heroImages = [
-  { src: '/family-hero.webp', alt: 'Moslim Leader Family' },
-  { src: '/reading-boy-hero.webp', alt: 'Reading Boy' },
-  { src: '/reading-girl-heero.webp', alt: 'Reading Girl' },
+/** How long each hero slide stays. The game's slide first plays its clip to the end, then stays on its picture. */
+const heroSlides = [
+  { src: '/games/rahima-hero.webp', tall: '/games/rahima-hero-tall.webp', alt: 'رحيمة، لعبة قيم تربوية للبنات', ms: 6000 },
+  { src: '/family-hero.webp', alt: 'Moslim Leader Family', ms: 4000 },
+  { src: '/reading-boy-hero.webp', alt: 'Reading Boy', ms: 4000 },
+  { src: '/reading-girl-heero.webp', alt: 'Reading Girl', ms: 4000 },
 ];
+const GAME_SLIDE = 0;
 
-function HeroSlideshow() {
-  const [current, setCurrent] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setCurrent(c => (c + 1) % heroImages.length), 3000);
-    return () => clearInterval(timer);
-  }, []);
-
+function HeroSlideshow({ current, onPick }: { current: number; onPick: (i: number) => void }) {
   return (
     <>
-      {heroImages.map((img, i) => (
-        <Image key={img.src} src={img.src} alt={img.alt} fill priority={i === 0}
-          sizes="100vw" quality={85}
-          className="object-cover object-center transition-opacity duration-1000"
-          style={{ opacity: i === current ? 1 : 0, zIndex: 1 }} />
-      ))}
-      <div className="absolute bottom-16 left-1/2 -translate-x-1/2 flex gap-2" style={{ zIndex: 4 }}>
-        {heroImages.map((_, i) => (
-          <div key={i} className={`rounded-full transition-all duration-500 ${i === current ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/50'}`} />
+      {heroSlides.map((s, i) => {
+        const style = { opacity: i === current ? 1 : 0, zIndex: 1 };
+        return s.tall ? (
+          // The drawing carries the game's name near its top, so it starts below the header.
+          <picture key={s.src} aria-hidden={i !== current} className="absolute inset-0 transition-opacity duration-1000 bg-[#001d62] landscape:bg-[#2c98ee]" style={style}>
+            <source media="(orientation: portrait)" srcSet={s.tall} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={s.src} alt={s.alt} fetchPriority="high" className="absolute inset-0 w-full h-full object-cover object-top landscape:top-12 landscape:h-[calc(100%-3rem)]" />
+          </picture>
+        ) : (
+          <Image key={s.src} src={s.src} alt={s.alt} fill sizes="100vw" quality={85}
+            className="object-cover object-center transition-opacity duration-1000" style={style} />
+        );
+      })}
+      <div className="absolute bottom-[5.75rem] left-1/2 -translate-x-1/2 flex" style={{ zIndex: 5 }}>
+        {heroSlides.map((s, i) => (
+          <button key={s.src} type="button" onClick={() => onPick(i)} aria-label={s.alt} aria-current={i === current} className="p-1.5">
+            <span className={`block rounded-full transition-all duration-500 ${i === current ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/50'}`} />
+          </button>
         ))}
       </div>
     </>
+  );
+}
+
+/**
+ * Fourteen silent seconds of real play over the game's picture, once each time its slide comes up.
+ * Phones get a cut that follows Rahima. Without video (data saver, reduced motion, or a phone in
+ * low-power mode that refuses to play) the picture stays, and the slide runs on its timer.
+ */
+function GameClip({ active, paused, onState }: { active: boolean; paused: boolean; onState: (playing: boolean) => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [src, setSrc] = useState('');
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tall = matchMedia('(orientation: portrait)');
+    const pick = () => setSrc(tall.matches ? '/games/rahima-hero-tall.mp4' : '/games/rahima-hero.mp4');
+    // The picture first: the clip must not compete with it for the first paint.
+    const timer = setTimeout(pick, 1200);
+    tall.addEventListener('change', pick);
+    return () => { clearTimeout(timer); tall.removeEventListener('change', pick); };
+  }, []);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !src) return;
+    if (!active) { v.pause(); setShown(false); onState(false); return; }
+    v.muted = true;
+    v.currentTime = 0;
+    v.play().catch(() => { setShown(false); onState(false); });
+  }, [active, src, onState]);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !shown) return;
+    if (paused) v.pause(); else v.play().catch(() => {});
+  }, [paused, shown]);
+
+  const stop = () => { setShown(false); onState(false); };
+  return (
+    <div className="absolute inset-0 bg-[#3a0b2a] transition-opacity duration-700" style={{ opacity: shown ? 1 : 0, zIndex: 1 }} aria-hidden="true">
+      {src && (
+        <video ref={ref} src={src} muted playsInline preload="auto"
+          onPlaying={() => { setShown(true); onState(true); }} onEnded={stop} onError={stop}
+          className="rahima-clip absolute inset-0 w-full h-full object-cover portrait:h-[66%]" />
+      )}
+    </div>
+  );
+}
+
+/** «ابدئي اللعب» in the game's own dress: glossy pink, gold rim, its play medallion and flowers. */
+function RahimaButton({ isRtl }: { isRtl: boolean }) {
+  return (
+    <Link href="/tareeq/games/rahima"
+      className="rahima-cta relative inline-flex items-center gap-3 rounded-full ps-[5.25rem] pe-9 py-3.5 text-white text-xl sm:text-2xl font-black transition-transform hover:scale-105 active:scale-95">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/games/rahima-play.webp" alt="" width={78} height={80} className="absolute -start-2 top-1/2 -translate-y-1/2 w-[78px] h-[80px] max-w-none" />
+      {isRtl ? 'ابدئي اللعب' : 'Start playing'}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/games/rahima-flower.webp" alt="" width={38} height={38} className="absolute -end-2 -top-3 w-[38px] h-[38px] max-w-none" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/games/rahima-flower.webp" alt="" width={24} height={24} className="absolute end-7 -bottom-2.5 w-6 h-6 max-w-none" />
+    </Link>
   );
 }
 
@@ -300,13 +371,39 @@ function ShopContent({ ssrProducts }: { ssrProducts?: Product[] }) {
 export default function ShopPageClient({ initialProducts, latestMedia = [] }: { initialProducts?: Product[]; latestMedia?: PublicMediaItem[] }) {
   const { t, lang } = useLang();
   const isRtl = lang === 'ar';
+  const [slide, setSlide] = useState(GAME_SLIDE);
+  const [held, setHeld] = useState(false);
+  const [clip, setClip] = useState(false);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (held || clip) return; // the clip ends by itself, then the slide's time starts
+    const timer = setTimeout(() => setSlide(s => (s + 1) % heroSlides.length), heroSlides[slide].ms);
+    return () => clearTimeout(timer);
+  }, [slide, held, clip]);
+  const onGame = slide === GAME_SLIDE;
+  const pick = (i: number) => { setPaused(false); setSlide(i); };
 
   return (
     <>
       <section className="relative w-full h-screen overflow-hidden">
-        <HeroSlideshow />
+        <HeroSlideshow current={slide} onPick={pick} />
+        <GameClip active={onGame} paused={paused} onState={setClip} />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/75" style={{ zIndex: 2 }} />
-        <div className="absolute inset-x-0 bottom-32 sm:bottom-24 flex flex-col items-center text-center px-6"
+        <div className={`absolute inset-x-0 bottom-32 landscape:bottom-28 landscape:right-auto landscape:left-[3%] landscape:w-[32%] landscape:min-w-[300px] flex flex-col items-center text-center px-6 landscape:px-0 transition-opacity duration-700 ${onGame ? '' : 'opacity-0 invisible'}`}
+          style={{ zIndex: 4 }} dir={isRtl ? 'rtl' : 'ltr'}
+          onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+          <p className="text-white text-lg sm:text-2xl font-bold leading-snug max-w-sm text-balance drop-shadow-lg mb-6 [@media(max-height:500px)]:hidden">
+            {isRtl ? 'لعبة قيم تربوية مجانية للبنات من 8 سنوات' : 'A free values game for girls 8 and up'}
+          </p>
+          <RahimaButton isRtl={isRtl} />
+        </div>
+        {onGame && clip && (
+          <button type="button" onClick={() => setPaused(p => !p)} aria-label={paused ? (isRtl ? 'تشغيل الفيديو' : 'Play video') : (isRtl ? 'إيقاف الفيديو' : 'Pause video')}
+            className="absolute top-24 end-4 flex items-center justify-center w-11 h-11 rounded-full bg-black/40 text-white border border-white/40" style={{ zIndex: 5 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={paused ? 'M7 4.5v15l12.500-7.500z' : 'M6 4h4.500v16H6zM13.500 4H18v16h-4.500z'} /></svg>
+          </button>
+        )}
+        <div className={`absolute inset-x-0 bottom-32 sm:bottom-24 flex flex-col items-center text-center px-6 transition-opacity duration-700 ${onGame ? 'opacity-0 invisible' : ''}`}
           style={{ zIndex: 3 }} dir={isRtl ? 'rtl' : 'ltr'}>
           <h1 className="text-2xl sm:text-4xl md:text-6xl font-black text-white drop-shadow-lg leading-tight">
             {t('home.hero.title')}

@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import type { Metadata } from 'next';
 import TareeqClient from './TareeqClient';
+import TareeqGatePage from '@/components/tareeq/TareeqGatePage';
 import { getAuthUser } from '@/lib/jwt';
 import { forYouPage, loadFeedExclusions } from '@/lib/tareeq-feed';
 
@@ -23,6 +24,11 @@ export const metadata: Metadata = {
 };
 
 export default async function TareeqPage() {
+  // A guest gets a page about طريق, not a jump to a login form: link previews and Facebook's
+  // checker open this address signed out, and a bare login form is what a phishing page looks like.
+  const viewer = await getAuthUser().catch(() => null);
+  if (!viewer) return <TareeqGatePage />;
+
   let initialPosts: any[] = [];
   let initialCursor: string | null = null;
 
@@ -31,8 +37,7 @@ export default async function TareeqPage() {
   // used to be a plain newest-first query with no exclusions: the tab said «لك» while the
   // screen showed «جديد», and a post hidden a moment ago reappeared on reload.
   try {
-    const viewer = await getAuthUser().catch(() => null);
-    const viewerId = viewer?.userId ?? null;
+    const viewerId = viewer.userId;
     const excl = await loadFeedExclusions(viewerId);
     const page = await forYouPage({ viewerId, limit: 12, excl });
     initialPosts = page.posts;

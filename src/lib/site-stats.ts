@@ -13,12 +13,9 @@
  */
 import { prisma } from '@/lib/prisma';
 import { NOT_SYNTHETIC_WHERE } from '@/lib/real-email';
+import { cairoDay } from '@/lib/cairo-day';
+import { getGameStats, type GameStats } from '@/lib/game-stats';
 
-const TZ = 'Africa/Cairo';
-/** Today in Cairo as YYYY-MM-DD. */
-export function cairoDay(d = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-}
 
 // ── online now ────────────────────────────────────────────────────────────────
 const ONLINE_MS = 150_000;
@@ -59,6 +56,7 @@ export type SiteStats = {
   people: { accounts: number; tareeq: number; newThisMonth: number };
   countries: { count: number; top: { code: string; n: number }[] };
   media: { listens: number; items: number };
+  games: GameStats[];
 };
 
 // Orders that never became a sale.
@@ -84,7 +82,7 @@ async function compute(): Promise<SiteStats> {
     shop, copies, digital, buyersAll,
     accounts, tareeq, newThisMonth,
     userCountries, orderCountries, readerCountries,
-    media,
+    media, games,
   ] = await Promise.all([
     prisma.siteVisitDay.findUnique({ where: { day: today } }),
     prisma.siteVisitDay.aggregate({ where: { day: { gte: monthAgo } }, _sum: { visitors: true } }),
@@ -117,6 +115,7 @@ async function compute(): Promise<SiteStats> {
     prisma.$queryRaw<{ c: string; n: bigint }[]>`
       SELECT country AS c, COUNT(DISTINCT COALESCE(userId, ipAddress)) AS n FROM \`BookAccessLog\` WHERE country IS NOT NULL AND country <> '' GROUP BY country`,
     prisma.freeMedia.aggregate({ where: { isPublished: true }, _sum: { viewCount: true }, _count: { _all: true } }),
+    getGameStats(),
   ]);
 
   // Countries: User.country and shipping addresses hold ISO codes; the book tracker stores
@@ -156,6 +155,7 @@ async function compute(): Promise<SiteStats> {
     people: { accounts, tareeq, newThisMonth },
     countries: { count: top.length, top: top.slice(0, 15) },
     media: { listens: media._sum.viewCount ?? 0, items: media._count._all },
+    games,
   };
 }
 

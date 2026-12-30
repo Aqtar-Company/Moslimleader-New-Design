@@ -2381,3 +2381,24 @@ model SiteVisitDay {
   views    Int    @default(0)
   visitors Int    @default(0)
 }
+
+/// Players of the free games, one row per game per day (Cairo time). Written when a player STARTS
+/// a level, not when the page opens (src/lib/game-stats.ts). Counts only: no names, no ids.
+model GamePlayDay {
+  day      String @db.VarChar(10)
+  game     String @db.VarChar(40)
+  /// Levels started.
+  plays    Int    @default(0)
+  /// Each browser once a day.
+  players  Int    @default(0)
+  /// Browsers playing for the first time ever: their sum is the number of players.
+  fresh    Int    @default(0)
+  /// Browsers on their first day of play in this calendar month.
+  monthly  Int    @default(0)
+  /// Browsers on their second day of play, ever: their sum is the players who came back.
+  returned Int    @default(0)
+  /// Browsers on their third day of play, ever: their sum is the regular players.
+  regular  Int    @default(0)
+
+  @@id([day, game])
+}

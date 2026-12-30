@@ -3,8 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLang } from '@/context/LanguageContext';
 import Icon, { type IconName } from '@/components/media/Icon';
 import type { SiteStats } from '@/lib/site-stats';
+import { TAREEQ_GAMES } from '@/lib/tareeq-games';
 
 const POLL_MS = 30_000;
+/** A game's players are announced here from this many on. /numbers?games shows them before that. */
+const ANNOUNCE_FROM = 100;
 
 /** A number that runs from its previous value to the new one, so a change is seen. */
 function Num({ value }: { value: number }) {
@@ -55,6 +58,8 @@ export default function NumbersClient({ initial }: { initial: SiteStats | null }
   const [s, setS] = useState<SiteStats | null>(initial);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [allGames, setAllGames] = useState(false);
+  useEffect(() => { setAllGames(new URLSearchParams(window.location.search).has('games')); }, []);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -141,6 +146,20 @@ export default function NumbersClient({ initial }: { initial: SiteStats | null }
               <Card icon="audio" label={isEn ? 'Listens & views (free media)' : 'استماع ومشاهدة (الوسائط)'} value={s.media.listens}
                 note={isEn ? `${s.media.items.toLocaleString('en-US')} items` : `${s.media.items.toLocaleString('en-US')} مادة`} />
             </Section>
+
+            {s.games.filter(g => allGames || g.players >= ANNOUNCE_FROM).map(g => {
+              const game = TAREEQ_GAMES.find(x => x.id === g.id);
+              if (!game) return null;
+              const from = new Date(g.since + 'T12:00:00').toLocaleDateString(isEn ? 'en-GB' : 'ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+              return (
+                <Section key={g.id} title={isEn ? `Players of ${game.en.name}` : `لاعبو «${game.ar.name}»`}>
+                  <Card icon="badge" label={isEn ? 'Players in total' : 'إجمالي اللاعبين'} value={g.players} note={isEn ? `Counting since ${from}` : `العدّاد بدأ يوم ${from}`} />
+                  <Card icon="trend" label={isEn ? 'This month' : 'هذا الشهر'} value={g.month} note={isEn ? `${g.today.toLocaleString('en-US')} today` : `${g.today.toLocaleString('en-US')} اليوم`} />
+                  <Card icon="heart" label={isEn ? 'Regular players' : 'يلعبون بانتظام'} value={g.regular} note={isEn ? 'Played on 3 days or more' : 'لعبوا في 3 أيام مختلفة أو أكثر'} />
+                  <Card icon="sparkle" label={isEn ? 'Levels started' : 'مرات اللعب'} value={g.plays} note={isEn ? `${g.returned.toLocaleString('en-US')} came back another day` : `${g.returned.toLocaleString('en-US')} رجعوا في يوم آخر`} />
+                </Section>
+              );
+            })}
 
             <section className="mt-10">
               <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">

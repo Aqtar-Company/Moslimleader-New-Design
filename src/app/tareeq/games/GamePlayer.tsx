@@ -58,7 +58,7 @@ export default function GamePlayer({ game, token, isRtl, onClose }: { game: Tare
     <div className="fixed inset-0" style={{ zIndex: 8990, background: '#1a0a1c' }}>
       <iframe ref={frame} src={src} title={isRtl ? game.ar.name : game.en.name}
         onLoad={() => frame.current?.focus()} /* the keyboard goes to the game at once */
-        allow="autoplay; fullscreen; screen-wake-lock" className="block w-full h-full" style={{ border: 0 }} />
+        allow="autoplay; fullscreen; screen-wake-lock; web-share" className="block w-full h-full" style={{ border: 0 }} />
       {/* Until the game shows its own way out. */}
       {!ready && (
         <button type="button" onClick={() => window.history.back()} aria-label={isRtl ? 'إغلاق' : 'Close'}

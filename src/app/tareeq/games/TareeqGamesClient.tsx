@@ -18,6 +18,7 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
   const [asking, setAsking] = useState<TareeqGame | null>(null);
   const [copied, setCopied] = useState('');
   const games = only ? TAREEQ_GAMES.filter(g => g.id === only) : TAREEQ_GAMES;
+  const others = only ? TAREEQ_GAMES.filter(g => g.id !== only) : [];
 
   async function share(game: TareeqGame) {
     const url = `https://moslimleader.com/tareeq/games/${game.id}`;
@@ -114,6 +115,32 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
             </section>
           );
         })}
+
+        {others.length > 0 && (
+          <section>
+            <h2 className="text-lg font-black mb-3" style={{ color: 'var(--tr-text-primary)' }}>{isRtl ? 'ألعاب أخرى' : 'More games'}</h2>
+            <div className="flex flex-col gap-3">
+              {others.map(game => {
+                const g = isRtl ? game.ar : game.en;
+                return (
+                  <Link key={game.id} href={`/tareeq/games/${game.id}`}
+                    className="block rounded-3xl overflow-hidden transition active:scale-[0.99] sm:flex sm:items-center"
+                    style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-soft)', textDecoration: 'none' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={game.cover} alt="" width={1100} height={514} loading="lazy" className="block w-full h-auto sm:w-72 sm:shrink-0" />
+                    <span className="flex items-center gap-3 p-4 flex-1 min-w-0">
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-lg font-black" style={{ color: 'var(--tr-text-primary)' }}>{g.name}</span>
+                        <span className="block mt-0.5 text-xs font-bold" style={{ color: 'var(--tr-text-secondary)' }}>{g.tags.slice(0, 2).join(' · ')}</span>
+                      </span>
+                      <span className="rounded-2xl px-5 py-2.5 text-sm font-black text-white shrink-0" style={{ background: game.color }}>{g.play}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <p className="text-center text-sm font-bold rounded-3xl px-4 py-6" style={{ color: 'var(--tr-text-secondary)', border: '2px dashed var(--tr-border-strong)' }}>
           {isRtl ? 'ألعاب جديدة قريبًا إن شاء الله' : 'More games coming soon, in shaa Allah'}

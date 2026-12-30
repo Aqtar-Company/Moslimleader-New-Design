@@ -147,6 +147,17 @@ export default function TareeqGatePage() {
           </Link>
 
           <Link
+            href="/tareeq/games/homat"
+            className="mt-3 flex items-center gap-3 p-3 rounded-2xl transition active:scale-95"
+            style={{ background: 'var(--tr-surface)', border: '1.5px solid var(--tr-border-soft)' }}
+          >
+            <img src="/games/homat-icon.webp" alt="" width={48} height={48} className="w-12 h-12 rounded-xl shrink-0" />
+            <span className="flex-1 min-w-0 text-start">
+              <span className="block font-black text-base" style={{ color: 'var(--tr-text-primary)' }}>{isRtl ? 'العب حُماة المآذن' : 'Play Protectors of the Minarets'}</span>
+              <span className="block text-sm" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? 'لعبة مجانية عن بطولات السويس، من 12 سنة' : 'A free game about Suez 1973, ages 12+'}</span>
+            </span>
+          </Link>
+          <Link
             href="/tareeq/games/rahima"
             className="mt-3 flex items-center gap-3 p-3 rounded-2xl transition active:scale-95"
             style={{ background: 'var(--tr-surface)', border: '1.5px solid var(--tr-border-soft)' }}

@@ -53,6 +53,7 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
         {games.map(game => {
           const g = isRtl ? game.ar : game.en;
           const board = boards[game.id];
+          const f = game.voice === 'f';
           return (
             <section key={game.id} className="rounded-3xl overflow-hidden"
               style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-soft)', boxShadow: '0 6px 24px var(--tr-shadow-card)' }}>
@@ -91,14 +92,14 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
                       ))}
                     </ol>
                   ) : (
-                    <p className="mt-2 text-sm" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? 'لم يسجّل أحد نقاطًا بعد. ابدئي أنتِ أولًا.' : 'No scores yet. Be the first.'}</p>
+                    <p className="mt-2 text-sm" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? (f ? 'لم يسجّل أحد نقاطًا بعد. ابدئي أنتِ أولًا.' : 'لم يسجّل أحد نقاطًا بعد. ابدأ أنت أولًا.') : 'No scores yet. Be the first.'}</p>
                   )}
                   <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--tr-text-secondary)' }}>
                     {board.mine
                       ? (isRtl ? `نقاطك ${board.mine.score.toLocaleString('en')}، وترتيبك ${board.mine.rank}` : `Your score is ${board.mine.score.toLocaleString('en')}, rank ${board.mine.rank}`)
                       : signedIn
                         ? (isRtl ? 'تُسجَّل نقاطك بعد كل مرحلة. يظهر الاسم الأول فقط.' : 'Your score is recorded after each level. Only first names are shown.')
-                        : (isRtl ? 'سجّلي الدخول لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'Sign in to record your score. Only first names are shown.')}
+                        : (isRtl ? (f ? 'سجّلي الدخول لتُسجَّل نقاطك. يظهر الاسم الأول فقط.' : 'سجّل الدخول لتُسجَّل نقاطك. يظهر الاسم الأول فقط.') : 'Sign in to record your score. Only first names are shown.')}
                   </p>
                 </div>
               </div>
@@ -107,7 +108,7 @@ export default function TareeqGamesClient({ boards, signedIn, only }: { boards: 
               <button type="button" onClick={() => share(game)}
                 className="w-full rounded-2xl px-5 py-3 font-black transition active:scale-[0.99]"
                 style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-strong)', color: 'var(--tr-text-primary)' }}>
-                {copied === game.id ? (isRtl ? 'نُسخ الرابط' : 'Link copied') : (isRtl ? 'شاركي اللعبة' : 'Share the game')}
+                {copied === game.id ? (isRtl ? 'نُسخ الرابط' : 'Link copied') : (isRtl ? (f ? 'شاركي اللعبة' : 'شارك اللعبة') : 'Share the game')}
               </button>
             </div>
             </section>

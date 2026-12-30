@@ -22,10 +22,10 @@ export default function TareeqGamesLink({ onClick }: { onClick?: () => void }) {
       style={{ background: 'var(--tr-surface)', border: '1px solid var(--tr-border-soft)', textDecoration: 'none' }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/games/rahima-icon.webp" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shrink-0" />
+      <img src="/games/homat-icon.webp" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold leading-tight" style={{ color: 'var(--tr-text-primary)' }}>{isRtl ? 'ألعاب مسلم ليدر' : 'Moslim Leader games'}</p>
-        <p className="text-[11px] mt-0.5" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? 'العب «رحيمة» مجانًا' : 'Play Rahima for free'}</p>
+        <p className="text-[11px] mt-0.5" style={{ color: 'var(--tr-text-secondary)' }}>{isRtl ? '«حُماة المآذن» و«رحيمة»، مجانًا' : 'Protectors of the Minarets and Rahima, free'}</p>
       </div>
       <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" style={{ color: 'var(--tr-gold)' }}>
         <path strokeLinecap="round" strokeLinejoin="round" d={isRtl ? 'M15.75 19.5L8.25 12l7.5-7.5' : 'M8.25 4.5l7.5 7.5-7.5 7.5'} />

@@ -11,6 +11,7 @@ import { useLang } from '@/context/LanguageContext';
 import { useRegionalPricing } from '@/context/RegionalPricingContext';
 import { useToast } from '@/components/ui/Toast';
 import ReviewModal from './ReviewModal';
+import { shopThumbUrl } from '@/lib/shop-thumb';
 
 export default function ProductCard({ product, priceLoading = false, modelIndex }: { product: Product; priceLoading?: boolean; modelIndex?: number }) {
   const { addItem } = useCart();
@@ -21,6 +22,7 @@ export default function ProductCard({ product, priceLoading = false, modelIndex 
   const router = useRouter();
   const [added, setAdded] = useState(false);
   const [showReview, setShowReview] = useState(false);
+  const [imageReady, setImageReady] = useState(false);
   const hasVariants = product.variants && product.variants.length > 0;
   const isComingSoon = (product as { comingSoon?: boolean }).comingSoon;
   const needsNotify = isComingSoon || !product.inStock;
@@ -36,7 +38,7 @@ export default function ProductCard({ product, priceLoading = false, modelIndex 
   const fullImage = product.images?.[modelIndex ?? 0] || '/logo.png';
   const displayImage = fullImage.includes('/products/') && !fullImage.includes('-thumb.')
     ? fullImage.replace('.webp', '-thumb.webp')
-    : fullImage;
+    : shopThumbUrl(fullImage);
   const href = modelIndex !== undefined ? `/shop/${product.slug}?model=${modelIndex}` : `/shop/${product.slug}`;
 
   return (
@@ -44,12 +46,15 @@ export default function ProductCard({ product, priceLoading = false, modelIndex 
       <div className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-gray-100 overflow-hidden flex flex-col">
         {/* Image */}
         <Link href={href} target="_blank" rel="noopener noreferrer" className="block relative aspect-square overflow-hidden bg-gray-50">
+          {!imageReady && <span className="absolute inset-0 bg-gray-200 animate-pulse" aria-hidden="true" />}
           <Image
             src={displayImage}
             alt={displayName}
             fill
             sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
             quality={75}
+            onLoad={() => setImageReady(true)}
+            onError={() => setImageReady(true)}
             className="object-cover hover:scale-105 transition-transform duration-300"
           />
           {isComingSoon ? (

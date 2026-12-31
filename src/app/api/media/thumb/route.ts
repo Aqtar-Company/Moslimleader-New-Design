@@ -4,6 +4,7 @@ import { createHash } from 'crypto';
 import path from 'path';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import { isAllowedMediaRef, readStoredMedia } from '@/lib/free-media';
+import { SHOP_PICTURE } from '@/lib/shop-thumb';
 
 /**
  * GET /api/media/thumb?u=<cover url>&w=<160|320|640>
@@ -16,7 +17,8 @@ import { isAllowedMediaRef, readStoredMedia } from '@/lib/free-media';
  * Each (url, width) is resized ONCE with sharp and kept on disk in `.cache/media-thumbs/`
  * (gitignored, outside `public/`, survives deploys), then served with a year's cache —
  * safe because every stored object has a unique key, so a new picture is a new URL.
- * Only this library's own files are accepted (`isAllowedMediaRef`), so this is not an open
+ * Only this library's own files (`isAllowedMediaRef`) and the shop's original product pictures
+ * (`SHOP_PICTURE`) are accepted, so this is not an open
  * image proxy. On any failure it redirects to the original, so a picture never breaks.
  */
 const WIDTHS = new Set([160, 320, 640]);
@@ -24,7 +26,7 @@ const DIR = path.join(process.cwd(), '.cache', 'media-thumbs');
 const inflight = new Map<string, Promise<Buffer | null>>();
 
 async function make(u: string, w: number, file: string): Promise<Buffer | null> {
-  const src = await readStoredMedia(u);
+  const src = SHOP_PICTURE.test(u) ? await readFile(path.join(process.cwd(), 'public', u)) : await readStoredMedia(u);
   if (!src) return null;
   const sharp = (await import('sharp')).default;
   const out = await sharp(src, { failOn: 'none' })
@@ -40,7 +42,7 @@ async function make(u: string, w: number, file: string): Promise<Buffer | null> 
 export async function GET(req: NextRequest) {
   const u = req.nextUrl.searchParams.get('u') ?? '';
   const w = Number(req.nextUrl.searchParams.get('w'));
-  if (!u || !isAllowedMediaRef(u) || !WIDTHS.has(w)) return NextResponse.json({ error: 'bad request' }, { status: 400 });
+  if (!u || !(SHOP_PICTURE.test(u) || isAllowedMediaRef(u)) || !WIDTHS.has(w)) return NextResponse.json({ error: 'bad request' }, { status: 400 });
 
   const hash = createHash('sha1').update(`${w}|${u}`).digest('hex');
   const file = path.join(DIR, `${hash}.webp`);

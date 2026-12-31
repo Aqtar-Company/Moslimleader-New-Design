@@ -1,6 +1,7 @@
 'use client';
 
-// One place for the free web apps: the game companions (/alwah, /salat, /hajj), /zaeer, Suhuf
+// One place for the free web apps: the two video games (played on /tareeq/games, installed from
+// their own site aqtardesign.com, `install`), the game companions (/alwah, /salat, /hajj), /zaeer, Suhuf
 // (app.ibrahimquran.com, a separate site) and /tareeq.
 import NextLink from 'next/link';
 import type { ComponentProps } from 'react';
@@ -13,9 +14,21 @@ function Link({ href, ...rest }: ComponentProps<typeof NextLink> & { href: strin
 }
 import { useLang } from '@/context/LanguageContext';
 
-type App = { href: string; icon: string; color: string; ar: string; en: string; textAr: string; textEn: string; shop?: string; gameAr?: string; gameEn?: string };
+type App = { href: string; icon: string; color: string; ar: string; en: string; textAr: string; textEn: string; install?: string; shop?: string; gameAr?: string; gameEn?: string };
 
 const APPS: App[] = [
+  {
+    href: '/tareeq/games/homat', icon: '/games/homat-app.webp', color: '#6b3a1e', install: 'https://aqtardesign.com/homat/install.html',
+    ar: 'حُماة المآذن', en: 'Guardians of the Minarets',
+    textAr: 'لعبة أكشن من 14 مرحلة: خمسة أبطال من السويس يحمون مدينتهم في أكتوبر 1973. من سن 12 سنة.',
+    textEn: 'A 14-level action game: five heroes of Suez defend their city in October 1973. Ages 12+.',
+  },
+  {
+    href: '/tareeq/games/rahima', icon: '/games/rahima-icon.webp', color: '#c2186f', install: 'https://aqtardesign.com/rahima/install.html',
+    ar: 'رحيمة', en: 'Rahima',
+    textAr: 'مغامرة على الكورنيش للبنات من 8 سنوات: كل اختيار يغيّر وزن حقيبة رحيمة.',
+    textEn: "An adventure on the Corniche for girls 8+: every choice changes the weight of Rahima's bag.",
+  },
   {
     href: '/alwah', icon: '/alwah/icon-192.png', color: '#138a36', shop: '/shop/alwah',
     ar: 'ألواح', en: 'Alwah',
@@ -83,12 +96,12 @@ export default function AppsPage() {
             <p className="mt-3 flex-1 text-gray-700 leading-relaxed">{L(a.textAr, a.textEn)}</p>
             <div className="mt-4 flex gap-2">
               <Link href={p(a.href)} className="flex-1 rounded-2xl py-3 text-center font-black text-white" style={{ background: a.color }}>
-                {L('افتح التطبيق', 'Open')}
+                {a.install ? L('العب الآن', 'Play') : L('افتح التطبيق', 'Open')}
               </Link>
               {/* A full page load, so the app's own manifest is the one the browser installs. */}
               <a
-                href={a.href.startsWith('http') ? a.href : `${a.href}?install=1`}
-                {...(a.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}
+                href={a.install ? a.install + (isRtl ? '' : '?lang=en') : a.href.startsWith('http') ? a.href : `${a.href}?install=1`}
+                {...(a.install || a.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl border-2 py-3 text-center font-black"
                 style={{ borderColor: a.color, color: a.color }}
               >

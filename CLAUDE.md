@@ -1062,7 +1062,8 @@ Books are protected from download at two levels:
   EVERY page on top; it is now a 13 KB `amin-profile.webp`). The route resizes a library
   file once with sharp (WebP, widths 160/320/640), keeps it in `.cache/media-thumbs/`
   (gitignored, survives deploys) and serves it with a year's immutable cache; it accepts
-  only `isAllowedMediaRef` files, and redirects to the original on any failure.
+  only `isAllowedMediaRef` files and the shop's `/wp-content/uploads/` product pictures
+  (`shopThumbUrl()` in shop-thumb, used by `ProductCard`), and redirects to the original on any failure.
   `MediaThumb` takes `width` (320 for the playlist/share sheet/«التالي», 640 for the grid).
   **R2 objects carry `Cache-Control: public, max-age=31536000, immutable`** from `putToR2`
   and the Tareeq upload route — every key is unique, so a changed file is a new URL. Objects

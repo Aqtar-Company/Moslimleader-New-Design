@@ -138,20 +138,6 @@ function HomatPanel({ isRtl }: { isRtl: boolean }) {
   );
 }
 
-function FadeInSection({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { el.classList.add('is-visible'); observer.disconnect(); }
-    }, { threshold: 0.08 });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return <div ref={ref} className="fade-section">{children}</div>;
-}
-
 const CACHE_KEY = 'ml-products-v4';
 
 function getCached(): Product[] | null {
@@ -467,11 +453,11 @@ export default function ShopPageClient({ initialProducts, latestMedia = [] }: { 
         </div>
       </section>
 
-      <FadeInSection>
-        <Suspense>
-          <ShopContent ssrProducts={initialProducts} />
-        </Suspense>
-      </FadeInSection>
+      {/* Never hidden behind a scroll animation: it used to start at opacity 0, so a visitor who
+          scrolled before the page's scripts ran saw a blank white page instead of the products. */}
+      <Suspense>
+        <ShopContent ssrProducts={initialProducts} />
+      </Suspense>
 
       <HomeMediaStrip items={latestMedia} />
     </>
